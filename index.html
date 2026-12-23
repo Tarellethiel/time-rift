@@ -2,7 +2,7 @@
 <html lang="sr-Latn">
 <head>
   <meta charset="utf-8">
-  <meta name="game-version" content="f684df789c">
+  <meta name="game-version" content="d2c9f9dc2f">
   <script>
     /* Dodaje tools/objavi.py: ako je telefon otvorio staru verziju iz keša, osveži jednom. */
     fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => {
@@ -66,7 +66,7 @@
       <h1 class="text-3xl font-bold leading-tight">Provera telefona</h1>
       <p class="font-ghost text-lg mt-2 text-mist">Duhovi su strpljivi, baterije nisu.</p>
       <ul id="check-list" class="mt-6" aria-live="polite"></ul>
-      <button id="btn-check-ar" class="btn-ghost w-full mt-4 hidden">Uključi AR</button>
+      <button id="btn-check-ar" class="btn-main mt-6 hidden">Uključi AR</button>
       <button id="btn-check-done" class="btn-main mt-6">Sve jasno, idemo</button>
     </div>
   </section>
@@ -140,6 +140,12 @@
       </div>
     </div>
 
+    <div id="resume" class="hidden absolute inset-0 z-50 flex flex-col justify-center px-6" style="background:rgba(3,14,16,.92)" role="dialog" aria-labelledby="resume-title">
+      <h2 id="resume-title" class="text-2xl font-bold">Duh te je sačekao</h2>
+      <p id="resume-text" class="font-ghost text-lg mt-2 mb-6"></p>
+      <button id="btn-resume" class="btn-main">Nastavi</button>
+      <button id="btn-resume-plain" class="btn-ghost w-full mt-3">Nastavi bez AR-a</button>
+    </div>
     <div id="scan-controls" class="absolute bottom-0 inset-x-0 px-4 pb-safe">
       <p id="scan-hint" class="text-center mb-3 text-shadow-void"></p>
       <button id="btn-ar" class="btn-main mb-3 hidden">Uključi AR</button>
@@ -189,11 +195,11 @@
   <script src="js/audio.js?v=64df77f112"></script>
   <script src="js/map.js?v=bc35beccd1"></script>
   <script src="js/spectre.js?v=8e4fda6cfd"></script>
-  <script src="js/motion.js?v=bfd24e6cc8"></script>
-  <script src="js/ar.js?v=e66c56c601"></script>
+  <script src="js/motion.js?v=b1fabfbd8d"></script>
+  <script src="js/ar.js?v=fb83db418a"></script>
   <script src="js/ghost.js?v=347c9709a7"></script>
   <script src="js/voucher.js?v=7d10ce2d12"></script>
   <script src="js/certificate.js?v=b04f342ecf"></script>
-  <script src="js/app.js?v=0625ddc744"></script>
+  <script src="js/app.js?v=2203e6d707"></script>
 </body>
 </html>

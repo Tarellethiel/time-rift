@@ -26,11 +26,41 @@ const AR = (() => {
   /* Učitaj unapred, dok igrač hoda */
   const preload = () => loadAframe().then(() => load('mindar')).catch(() => {});
 
+  /* ---------- Prekidi: zaključan ekran, poziv, druga aplikacija ----------
+     Telefon tada ugasi i kameru i AR. Kameru palimo sami, a AR sme samo na dodir,
+     pa igra preko onBreak(poruka) pokaže dugme za nastavak. Razgovor ostaje gde je stao. */
+  let onBreak = () => {}, brokeXR = false, xrWanted = false, lock = null;
+  async function keepAwake() {
+    if (document.hidden || lock && !lock.released) return;
+    try { const l = await navigator.wakeLock?.request('screen'); if (opened) lock = l; else l?.release(); } catch {}
+  }
+  let opened = false;
+  document.addEventListener('visibilitychange', async () => {
+    if (!opened) return;
+    if (document.hidden) {
+      if (scene?.is('ar-mode')) { brokeXR = true; try { scene.exitVR(); } catch {} }
+      return;
+    }
+    keepAwake();
+    if (scene?.is('ar-mode')) { brokeXR = true; try { await scene.exitVR(); } catch {} }
+    if (!xrWanted || brokeXR) await revive();
+  });
+  async function revive() {
+    const id = session, xr = brokeXR;
+    brokeXR = false; xrWanted = false;
+    stopCamera();
+    let ok = true;
+    try { await startCamera(id); } catch { ok = false; }
+    if (id !== session) return;
+    if (xr) onBreak(true); else if (!ok) onBreak(false);
+  }
+
   /* ---------- Kamera ---------- */
   async function startCamera(id) {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('Kamera radi samo preko HTTPS-a.');
     const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' } } });
-    if (id !== session) { s.getTracks().forEach(t => t.stop()); return; } // skener je u međuvremenu zatvoren
+    if (id !== session || xrWanted) { s.getTracks().forEach(t => t.stop()); return; } // skener je u međuvremenu zatvoren
+    if (stream) stopCamera();
     stream = s;
     const v = video();
     v.srcObject = s;
@@ -43,7 +73,8 @@ const AR = (() => {
   }
 
   /* ---------- Otvaranje skenera ---------- */
-  async function open(station, { onFound, onStatus }) {
+  async function open(station, { onFound, onStatus, onBreak: broke }) {
+    onBreak = broke; opened = true; xrWanted = brokeXR = false; keepAwake();
     const id = ++session, alive = () => id === session;
     onStatus('Palim kameru…');
     try { await startCamera(id); }
@@ -138,19 +169,20 @@ const AR = (() => {
   function report() {
     const i = Motion.info, n = v => v.toFixed(1).replace('.', ',');
     if (!scene?.querySelector('[wanderer]')) return `AR: ${xrReady ? 'ARCore je dostupan' : 'nema ARCore prikaza'}`;
-    if (i.xr) return `ARCore radi · ${i.floor ? `pod nađen, telefon na ${n(i.height)} m` : 'pod nije nađen'}${i.placed ? ` · duh na ${n(i.range)} m · ${i.pinned ? `usidren, popravke ${Math.round(i.fix * 100)} cm` : 'bez sidra'}` : ''}`;
-    return `Rezerva bez ARCore-a: ${why} · ${Motion.pose() ? `koraka ${i.steps}` : 'nema senzora'} · duh na ${n(i.range)} m`;
+    if (i.xr) return `ARCore radi${i.lost ? ', ali NE PRATI hod' : ''} · ${i.floor ? `pod nađen, telefon na ${n(i.height)} m` : 'pod nije nađen'}${i.placed ? ` · duh na ${n(i.range)} m · ${i.pinned ? `usidren, popravke ${Math.round(i.fix * 100)} cm` : 'bez sidra'}` : ''}`;
+    return `Rezerva bez ARCore-a: ${why} · ${i.sensor || 'nema senzora'}, koraka ${i.steps} · duh na ${n(i.range)} m`;
   }
   const walker = () => scene?.querySelector('[wanderer]')?.components.wanderer;
 
   /* tapped: WebXR sme da se pokrene samo iz dodira */
-  async function appear(station, { onSide, onRange, onPlaced }, tapped) {
+  async function appear(station, { onSide, onRange, onPlaced, onLost }, tapped) {
     const id = ++session; // prekida praćenje slike
     clearScene();
     await loadAframe();
     if (id !== session) return;
     const xr = xrReady && tapped;
     why = xr ? '' : xrReady ? 'Duh je stigao bez dodira.' : 'Ovaj pregledač ne nudi AR. Otvori igru u Chrome-u i proveri „Google Play Services for AR“.';
+    xrWanted = xr;
     if (xr) stopCamera(); // ARCore traži kameru samo za sebe
     else if (!stream) startCamera(id).catch(() => {});
     const s = await mount(`<a-scene ${SCENE_ATTRS} webxr="requiredFeatures:local-floor,dom-overlay; optionalFeatures:hit-test,anchors; overlayElement:#screen-scan">
@@ -161,6 +193,7 @@ const AR = (() => {
     if (id !== session) return;
     // Što je duh bliže postavljen, to mu treba prići bliže, da uvek ostane malo šetnje
     s.addEventListener('ghost-placed', e => { if (!talking) talk = Math.max(1.4, Math.min(2.4, e.detail.distance * 0.6)); onPlaced?.(); });
+    s.addEventListener('ghost-lost', e => onLost?.(e.detail.lost));
     s.addEventListener('ghost-side', e => onSide(e.detail.side));
     s.addEventListener('ghost-range', e => onRange(e.detail.range, talk));
     // Usred razgovora (npr. posle izlaska iz ARCore prikaza) duh se vraća blizu, ne na početak
@@ -173,7 +206,7 @@ const AR = (() => {
   /* Drugi pokušaj, kad AR nije krenuo ili ga je igrač zatvorio */
   async function retry() {
     if (!scene || scene.is('ar-mode')) return false;
-    stopCamera();
+    xrWanted = true; stopCamera();
     const s = scene; await openXR(s, session);
     return s.is('ar-mode');
   }
@@ -184,15 +217,20 @@ const AR = (() => {
     s.addEventListener('enter-vr', () => { overlay.classList.add('xr'); night.visible = true; });
     s.addEventListener('exit-vr', () => { // igrač je pritisnuo "nazad": nastavi u običnom prikazu
       overlay.classList.remove('xr'); night.visible = false;
-      why = 'prikaz je zatvoren';
-      if (id === session) startCamera(id).catch(() => {});
+      why = 'AR prikaz je prekinut.';
+      if (id !== session) return;
+      brokeXR = true;
+      if (!document.hidden) revive();
     });
     await openXR(s, id);
   }
   async function openXR(s, id) {
+    const w = s.querySelector('[wanderer]').components.wanderer;
+    w.pending = true; w.get('#hero').visible = false;
     try { await s.enterVR(true); why = ''; }
-    catch (e) { why = explain(e.cause || e);
-      console.warn('ARCore prikaz nije pokrenut:', e.cause || e); if (id === session) await startCamera(id).catch(() => {}); }
+    catch (e) { why = explain(e.cause || e); xrWanted = false;
+      console.warn('ARCore prikaz nije pokrenut:', e.cause || e); if (id === session) await startCamera(id).catch(() => {}); w.placed = false; }
+    w.pending = false;
   }
 
   const move = (to, dur) => scene?.querySelector('#hero')?.setAttribute('animation__move', { property: 'position', to, dur, easing: 'easeInOutSine' });
@@ -228,7 +266,7 @@ const AR = (() => {
     video().removeAttribute('style'); video().removeAttribute('width'); video().removeAttribute('height');
   }
   function close() {
-    session++;
+    session++; opened = xrWanted = brokeXR = false; lock?.release().catch(() => {}); lock = null;
     clearScene();
     stopCamera();
   }
@@ -354,5 +392,5 @@ const AR = (() => {
     });
   }
 
-  return { open, report, detect, tryXR, retry, get why() { return why; }, get tracking() { return !!scene?.is('ar-mode'); }, appear, call, converse, aim, drop, recenter, get xrReady() { return xrReady; }, summon, focus, scatter, guest, party, close, preload };
+  return { open, report, detect, tryXR, retry, revive, get why() { return why; }, get tracking() { return !!scene?.is('ar-mode'); }, appear, call, converse, aim, drop, recenter, get xrReady() { return xrReady; }, summon, focus, scatter, guest, party, close, preload };
 })();

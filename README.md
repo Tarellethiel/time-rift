@@ -60,6 +60,8 @@ Duh staje na pod koji igrač pokaže telefonom i više se ne pomera sam: usidren
 - **Premesti ga**: usmeri telefon u slobodan deo poda i klikni **Stavi ga ovde**. **Pozovi ga bliže**: duh dođe do tebe, za probu u sobi.
 - Udaljenost na kojoj čeka je `distance` u `config.js`. Nameštaj još ne zaklanja duha.
 
+Kad se ekran zaključa ili stigne poziv, telefon ugasi kameru i AR. Kamera se posle vraća sama, a za AR igra pokaže dugme **Nastavi** i priča ide dalje od iste rečenice. Dok je skener otvoren, ekran se ne gasi sam.
+
 ## Prolog
 
 Igrači ga igraju u Škripi, ali radi bilo gde. Sajdžija Teodor poziva u avanturu, duhovi se pojave

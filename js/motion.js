@@ -1,10 +1,11 @@
 /* Duh ostaje na svom mestu, a igrač se kreće oko njega. Dva načina:
    1) WebXR (Android sa ARCore podrškom): telefon prati prostor, u centimetar.
    2) Svi ostali: žiroskop prati okretanje, a akcelerometar broji korake.
-      Korak se računa u pravcu gledanja, pa je približavanje dobro, a hodanje u stranu ili unazad nije. */
+      Korak samo približava duha kad igrač gleda u njega. U stranu ga nikad ne pomera. */
 const Motion = (() => {
   const STEP = 0.6;                // dužina koraka u metrima
-  const info = { xr: false, placed: false, floor: false, height: 0, range: 0, fix: 0, pinned: false, steps: 0 }; // za prikaz u Test Mode-u
+  const info = { xr: false, placed: false, floor: false, height: 0, range: 0, fix: 0, pinned: false, lost: false, steps: 0 }; // za prikaz u Test Mode-u
+  let quat = null, source = '';    // žiroskop bez kompasa, i koji senzor se koristi
   let latest = null, started = false, stride = 0;
   let shaken = false, body = null; // za zadatke: da li se telefon pomerio i gde je bio u ARCore prikazu
   let gravity = 9.8, high = false, lastStep = 0;
@@ -19,6 +20,13 @@ const Motion = (() => {
     started = true;
     addEventListener('deviceorientation', e => { if (e.beta !== null && e.gamma !== null) latest = { a: e.alpha || 0, b: e.beta, g: e.gamma }; });
     addEventListener('devicemotion', countStep);
+    // Kompas u gradu i pored gvožđa luta levo-desno, zato prednost ima senzor koji ga ne koristi
+    try {
+      const s = new RelativeOrientationSensor({ frequency: 60, referenceFrame: 'screen' });
+      s.addEventListener('reading', () => { if (source !== 'angles') quat = s.quaternion; });
+      s.addEventListener('error', () => { if (source !== 'sensor') quat = null; });
+      s.start();
+    } catch { /* nema ga: ostaje deviceorientation */ }
   }
 
   function countStep(e) {
@@ -28,7 +36,7 @@ const Motion = (() => {
     gravity += (force - gravity) * 0.05;
     const bump = force - gravity, turning = r && Math.hypot(r.alpha || 0, r.beta || 0, r.gamma || 0) > 90; // mahanje telefonom nije korak
     if (Math.abs(bump) > 0.9 || r && Math.hypot(r.alpha || 0, r.beta || 0, r.gamma || 0) > 28) shaken = true;
-    if (!high && bump > 0.9 && !turning && performance.now() - lastStep > 330) { high = true; lastStep = performance.now(); stride += STEP; info.steps++; }
+    if (!high && bump > 0.9 && !turning && performance.now() - lastStep > 330) { high = true; const now = performance.now(), walking = now - lastStep < 1300; lastStep = now; if (walking) { stride += STEP; info.steps++; } } // jedan trzaj nije hod
     if (bump < 0.3) high = false;
   }
   const takeStride = () => { const s = stride; stride = 0; return s; };
@@ -36,6 +44,10 @@ const Motion = (() => {
   /* Kuda gleda kamera, u stepenima: up = iznad horizonta, roll = nagnutost. null = nema senzora */
   function pose() {
     if (body) return { up: body.up, roll: body.roll };
+    if (quat && source !== 'angles') {
+      const [x, y, z, w] = quat;
+      return { up: Math.asin(Math.max(-1, Math.min(1, 2 * (x * x + y * y) - 1))) * 57.3, roll: Math.atan2(2 * (x * z - w * y), 2 * (y * z + w * x)) * 57.3 };
+    }
     if (!latest) return null;
     const rad = Math.PI / 180, b = latest.b * rad, g = latest.g * rad, turn = screen.orientation?.angle ?? 0;
     const roll = Math.atan2(-Math.cos(b) * Math.sin(g), Math.sin(b)) / rad;
@@ -55,6 +67,9 @@ const Motion = (() => {
 
   /* Položaj telefona kao rotacija kamere (isti račun kao three.js DeviceOrientationControls) */
   function read(THREE, out) {
+    source ||= quat ? 'sensor' : latest ? 'angles' : ''; // izvor se ne menja usput, jer im se sever razlikuje
+    info.sensor = { sensor: 'žiroskop', angles: 'žiroskop/kompas' }[source] || 'nema senzora';
+    if (source === 'sensor') return out.set(-Math.SQRT1_2, 0, 0, Math.SQRT1_2).multiply(new THREE.Quaternion(...quat));
     if (!latest) return null;
     const rad = Math.PI / 180, turn = (screen.orientation?.angle ?? window.orientation ?? 0) * rad;
     return out.setFromEuler(new THREE.Euler(latest.b * rad, latest.a * rad, -latest.g * rad, 'YXZ'))
@@ -75,7 +90,7 @@ const Motion = (() => {
         this.goal = new THREE.Vector3(); this.placed = false; this.side = ''; this.last = 0; this.xrFrames = 0; this.floor = null; this.spot = null; this.aiming = false; this.p = new THREE.Vector3();
         this.ring = null;
         const scene = this.el.sceneEl;
-        const reset = () => { this.placed = false; this.xrFrames = 0; this.floor = null; this.spot = null; this.hits = null; this.pin = null; this.pinAt = null; this.wantPin = false; this.held = 0; this.waited = 0; this.goal.set(0, 0, 0); this.el.object3D.position.set(0, 0, 0); this.el.object3D.quaternion.identity(); };
+        const reset = () => { this.placed = false; this.pending = false; this.lostFor = 0; info.lost = false; this.pinTry = null; const hero = this.get('#hero'); if (hero) hero.visible = false; this.xrFrames = 0; this.floor = null; this.spot = null; this.hits = null; this.pin = null; this.pinAt = null; this.wantPin = false; this.held = 0; this.waited = 0; this.goal.set(0, 0, 0); this.el.object3D.position.set(0, 0, 0); this.el.object3D.quaternion.identity(); };
         scene.addEventListener('enter-vr', () => { reset(); this.watchSurfaces(scene.xrSession); }); scene.addEventListener('exit-vr', reset);
       },
       /* ARCore: šta je tačno na sredini ekrana (pod, sto, zid) */
@@ -125,7 +140,7 @@ const Motion = (() => {
         this.el.sceneEl.emit('ghost-placed', { distance });
       },
       /* ARCore stalno popravlja svoju sliku prostora. Sidro drži duha za pravo mesto na podu dok se to dešava. */
-      hold(frame, space) {
+      hold(frame, space, dt) {
         const hero = this.get('#hero'), anchor = this.get('#anchor');
         if (this.wantPin && frame.createAnchor) {
           this.wantPin = false;
@@ -137,8 +152,15 @@ const Motion = (() => {
         info.pinned = !!this.pin;
         const at = this.pin && frame.trackedAnchors?.has(this.pin) && frame.getPose(this.pin.anchorSpace, space)?.transform.position;
         if (!at) return;
-        if (this.pinAt) { this.v.set(at.x, at.y, at.z).sub(this.pinAt); anchor.position.add(this.v); if (this.floor !== null) this.floor += this.v.y; info.fix += this.v.length(); }
-        this.pinAt = new THREE.Vector3(at.x, at.y, at.z);
+        if (!this.pinAt) { this.pinAt = new THREE.Vector3(at.x, at.y, at.z); return; }
+        // Do 3 cm je podrhtavanje i ne dira se. Do 25 cm se popravlja neprimetno, a veći skok prati celu sliku prostora.
+        this.v.set(at.x, at.y, at.z).sub(this.pinAt);
+        const off = this.v.length();
+        if (off > 0.03) this.fixing = true; else if (off < 0.005) this.fixing = false;
+        if (!this.fixing) return;
+        if (off < 0.25) this.v.multiplyScalar(1 - Math.exp(-dt / 700));
+        anchor.position.add(this.v); this.pinAt.add(this.v); info.fix += this.v.length();
+        if (this.floor !== null) this.floor += this.v.y;
       },
       get(id) { return this.el.sceneEl.querySelector(id)?.object3D; },
       sense() { // gde je kamera i kuda gleda, u oba načina rada
@@ -177,7 +199,7 @@ const Motion = (() => {
       land(seen, under, dt) {
         this.waited += dt;
         if (this.waited > 8000 || !this.hits && this.waited > 2500) { this.circle().visible = false; return true; }
-        const far = seen && Math.hypot(seen.point.x - this.cam.x, seen.point.z - this.cam.z), ok = under > 1 && under < 2.2 && far > 1.6 && far < 5.5;
+        const far = seen && Math.hypot(seen.point.x - this.cam.x, seen.point.z - this.cam.z), ok = under > 1 && under < 2.2 && far > 1.4 && far < 5.5;
         this.circle().visible = !!ok;
         if (!ok) { this.held = 0; this.spot = null; return false; }
         if (!this.spot || this.spot.distanceTo(seen.point) > 0.35) { this.held = 0; this.spot = (this.spot || new THREE.Vector3()).copy(seen.point); }
@@ -191,12 +213,20 @@ const Motion = (() => {
       remove() { body = null; this.ring?.removeFromParent(); },
       tick(now, dt) {
         const scene = this.el.sceneEl, xr = scene.is('ar-mode'), me = this.el.object3D;
+        if (this.pending && !xr) return; // AR se tek otvara (dozvola): duh se ne pokazuje dok ne dobije pravo mesto
         const seen = xr || this.aiming ? this.surface() : null;
         info.xr = xr; info.placed = this.placed; info.floor = this.floor !== null;
         if (xr) follow(THREE, scene.camera, dt); else body = null;
         if (xr) {
           if (++this.xrFrames < 12) return; // prvi kadrovi još nemaju položaj
           this.sense();
+          // Mrak ili prazan zid: telefon zna kuda gleda, ali ne i da igrač hoda
+          const where = scene.frame?.getViewerPose(scene.renderer.xr.getReferenceSpace());
+          this.lostFor = !where || where.emulatedPosition ? this.lostFor + dt : 0;
+          const lost = this.lostFor > 700;
+          if (!this.lostFor) this.tracked = true;
+          if (lost !== info.lost) { info.lost = lost; scene.emit('ghost-lost', { lost }); if (this.placed && this.tracked) this.get('#hero').visible = !lost; } // bolje da ga nema nego da šeta
+          if (lost && !this.placed && (this.waited += dt) < 12000) return; // bez praćenja sačekaj, ali ne zauvek
           const under = seen?.level ? this.cam.y - seen.point.y : 0;
           info.height = this.cam.y - (this.floor ?? this.cam.y);
           // Najniža vodoravna površina je pod; sto i krevet su iznad njega
@@ -205,19 +235,19 @@ const Motion = (() => {
             if (this.placed && !this.settled && !this.aiming) { const low = this.floor === null || this.floor - seen.point.y > 0.15; if (low) { this.get('#anchor').position.y += seen.point.y - (this.floor ?? this.cam.y - EYES); this.floor = seen.point.y; } }
             else this.floor = seen.point.y;
           }
-          if (this.placed) this.hold(scene.frame, scene.renderer.xr.getReferenceSpace());
+          if (this.placed) this.hold(scene.frame, scene.renderer.xr.getReferenceSpace(), dt);
           else if (!this.land(seen, under, dt)) return;
         }
         else {
-          if (read(THREE, this.q)) me.quaternion.slerp(this.q, 1 - Math.exp(-dt / 45)); // ublaži drhtanje ruke
+          if (read(THREE, this.q)) me.quaternion.slerp(this.q, 1 - Math.exp(-dt / (me.quaternion.angleTo(this.q) < 0.02 ? 220 : 50))); // sitno drhtanje ruke se guši, okret prati odmah
           const step = takeStride();
           if (step && this.placed) {
             const h = this.sense(), hero = this.get('#hero'); hero.updateWorldMatrix(true, false); this.ghost.setFromMatrixPosition(hero.matrixWorld);
-            const x = this.goal.x - Math.sin(h) * step, z = this.goal.z - Math.cos(h) * step, to = Math.hypot(this.ghost.x - x, this.ghost.z - z);
-            // Ne prolazi kroz duha: na 1,3 m se staje
-            if (to > 1.3 || to > Math.hypot(this.ghost.x - this.goal.x, this.ghost.z - this.goal.z)) { this.goal.x = x; this.goal.z = z; }
+            const dx = this.ghost.x - this.goal.x, dz = this.ghost.z - this.goal.z, d = Math.hypot(dx, dz), off = Math.atan2(-dx, -dz) - h;
+            // Korak se računa pravo ka duhu, samo kad je u kadru, i staje na 1,3 m
+            if (Math.cos(off) > 0.85 && d > 1.3) { const go = Math.min(step, d - 1.3) / d; this.goal.x += dx * go; this.goal.z += dz * go; }
           }
-          me.position.lerp(this.goal, 1 - Math.exp(-dt / 260));
+          me.position.lerp(this.goal, 1 - Math.exp(-dt / 500));
         }
         if (!this.placed) { this.el.emit('ghost-place', null, true);
           if (!this.placed) { // zid ispred: duh staje bliže, ne u njega

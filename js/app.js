@@ -2,7 +2,7 @@
 const App = (() => {
   const $ = id => document.getElementById(id);
   const KEY = 'timerift.v3', STATIONS = CONFIG.stations;
-  const state = Object.assign({ solved: 0, voucher: null, test: false, tested: false, prologue: false, extras: {}, team: 1, checked: false }, read());
+  const state = Object.assign({ solved: 0, voucher: null, test: false, tested: false, prologue: false, extras: {}, team: 1, phoneOk: false }, read());
   if (state.solved || !CONFIG.prologue.enabled) state.prologue = true;
   if (!CONFIG.allowTestMode) state.test = false;
   let gpsMessage = '', arrived = false, walking = false, scanning = false, scanId = 0, flying = false, toastTimer;
@@ -188,7 +188,7 @@ const App = (() => {
     $('btn-simulate').disabled = false;
     $('btn-simulate').textContent = prologue ? 'Pokaži ko zove' : state.test ? 'Simuliraj skeniranje traga' : 'Pozovi duha';
     $('scan-hint').textContent = station.scanHint;
-    let phase = 'search', side = 'in', aiming = false, ready = false, tapped = false;   // search -> waiting (duh čeka) -> met (razgovor)
+    let phase = 'search', side = 'in', aiming = false, ready = false, tapped = false, blind = false;   // search -> waiting (duh čeka) -> met (razgovor)
     const live = () => scanning && id === scanId, patience = CONFIG.walking.searchSeconds * 1000;
     const debug = () => { if (live()) $('scan-debug').textContent = state.test ? AR.report() : ''; else clearInterval(timer); };
     const timer = setInterval(debug, 400); debug();
@@ -219,7 +219,7 @@ const App = (() => {
         await AR.appear(station, {
           onSide: s => { side = s; if (live() && !aiming && (phase === 'met' || s !== 'in')) status(SIDES[s]); },
           onRange: (d, talk) => {
-            if (!live() || phase !== 'waiting' || aiming) return;
+            if (!live() || phase !== 'waiting' || aiming || blind) return;
             if (d <= talk) return meet();
             // Duh se ne pomera sam. Posle 15 sekundi samo podseti na dugmad.
             if (d < best - 0.4) { best = d; since = performance.now(); }
@@ -230,7 +230,14 @@ const App = (() => {
             }
             if (side === 'in') status(`Priđi mu, još ${Math.ceil(d - talk)} m`);
           },
-          onPlaced: () => { if (live() && phase === 'waiting' && !ready) { ready = true; Sound.found(); $('btn-recenter').classList.remove('hidden'); waitForPlayer(); } }
+          onLost: lost => {
+            if (!live()) return;
+            blind = lost;
+            if (lost) { status('Ne vidim prostor'); toast('Telefon ne vidi da hodaš. Upali svetlo i polako pomeraj telefon levo-desno.'); }
+            else if (!ready) status('Tražim pod…');
+            else if (phase === 'met') status(SIDES[side]);
+          },
+          onPlaced: () => { if (live() && phase === 'met') status('Duh je pred tobom'); if (live() && phase === 'waiting' && !ready) { ready = true; Sound.found(); $('btn-recenter').classList.remove('hidden'); waitForPlayer(); } }
         }, byTouch);
       } catch (e) {
         console.error(e);
@@ -281,7 +288,23 @@ const App = (() => {
     $('btn-simulate').onclick = () => { Motion.start(); appear(true); };
     // Trag nije prepoznat (mrak, sneg, gužva): duh se sam javi
     if (!prologue) setTimeout(() => { if (phase === 'search' && live()) { $('scan-hint').textContent = 'Duh te je sam našao. Ne moraš više da tražiš.'; found(); } }, patience);
-    AR.open(station, { onFound: found, onStatus: t => { if (phase === 'search') status(t); } });
+    // Posle zaključanog ekrana ili poziva: nastavak na istom mestu
+    const resume = $('resume');
+    resume.classList.add('hidden');
+    const onBreak = wasXR => {
+      if (!live()) return;
+      $('resume-text').textContent = wasXR ? 'AR se ugasio dok te nije bilo. Duh je ostao, priča nastavlja gde je stala.' : 'Kamera se ugasila dok te nije bilo.';
+      $('btn-resume-plain').classList.toggle('hidden', !wasXR);
+      resume.classList.remove('hidden');
+      $('btn-resume-plain').onclick = () => { resume.classList.add('hidden'); if (phase === 'waiting') { ready = true; tapped = true; waitForPlayer(); } };
+      $('btn-resume').onclick = async () => {
+        resume.classList.add('hidden'); Sound.unlock();
+        if (!wasXR) return AR.revive();
+        if (phase === 'met') { status('Tražim pod…'); toast('Usmeri telefon u pod ispred sebe, da duh stane.'); if (!await AR.retry() && live()) toast(AR.why); }
+        else $('btn-ar').onclick();
+      };
+    };
+    AR.open(station, { onFound: found, onBreak, onStatus: t => { if (phase === 'search') status(t); } });
   }
 
   function closeScanner() { scanning = false; document.body.append($('toast')); Ghost.dismiss(); AR.close(); showMap(); }
@@ -333,17 +356,20 @@ const App = (() => {
     const net = row('Internet', 'Proveravam…'), place = row('Lokacija', 'Dozvoli kad telefon pita…'), cam = row('Kamera', 'Čeka na red…'), ar = row('AR prostor', 'Proveravam…');
     fetch('index.html', { cache: 'no-store', method: 'HEAD' }).then(r => net(r.ok ? 'ok' : 'warn', r.ok ? 'Radi.' : 'Slab signal.'), () => net('bad', 'Nema veze. Uključi mobilne podatke, trebaće ti celim putem.'));
     // AR sme da se otvori samo na dodir, zato ima svoje dugme. Ovde se vidi i zašto ne radi.
-    const probe = $('btn-check-ar'); probe.classList.add('hidden');
+    const probe = $('btn-check-ar'), go = $('btn-check-done');
+    // Dok AR nije uključen, glavno dugme je ono za AR
+    const offer = on => { probe.classList.toggle('hidden', !on); go.className = on ? 'btn-ghost w-full mt-3' : 'btn-main mt-6'; go.textContent = on ? 'Nastavi bez AR-a' : 'Sve jasno, idemo'; };
+    offer(false);
     AR.detect().then(ok => {
       ar('warn', ok ? 'Telefon ga podržava. Pritisni „Uključi AR“, da duhovi stoje u mestu.' : 'Ovaj pregledač ga ne nudi. Otvori igru u Chrome-u i instaliraj „Google Play Services for AR“. Bez njega duhovi šetaju po ekranu.');
-      probe.classList.toggle('hidden', !ok);
+      offer(ok);
     });
     probe.onclick = async () => {
       probe.disabled = true;
       const problem = await AR.tryXR();
       probe.disabled = false;
       ar(problem ? 'bad' : 'ok', problem || 'Radi, duhovi stoje u mestu.');
-      probe.classList.toggle('hidden', !problem);
+      offer(!!problem);
     };
     navigator.getBattery?.().then(b => {
       const n = Math.round(b.level * 100);
@@ -376,14 +402,14 @@ const App = (() => {
     $('btn-start').onclick = () => {
       Sound.unlock(); Motion.start();
       AR.preload();
-      state.checked ? play() : checkPhone();
+      state.phoneOk ? play() : checkPhone();
     };
     const play = () => {
       showMap();
       state.test ? GameMap.setSimulated(true) : GameMap.startGps();
       if (state.voucher) showVoucher();
     };
-    $('btn-check-done').onclick = () => { state.checked = true; save(); play(); };
+    $('btn-check-done').onclick = () => { state.phoneOk = true; save(); play(); };
     const team = [...$('team').querySelectorAll('button')];
     const pick = n => { state.team = n; save(); team.forEach((b, i) => b.setAttribute('aria-pressed', i + 1 === n)); $('team-note').textContent = n === 1 ? 'Sve uloge su tvoje.' : `Jedan telefon za sve. Dogovorite se ko je igrač 1${n === 2 ? ' i 2' : n === 3 ? ', 2 i 3' : ', 2, 3 i 4'}, uloge se menjaju na svakoj stanici.`; };
     team.forEach((b, i) => { b.onclick = () => pick(i + 1); });
