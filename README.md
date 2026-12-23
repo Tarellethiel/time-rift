@@ -24,7 +24,7 @@ time-rift/
 │   ├── voucher.js          kod od 6 cifara i tajmer
 │   └── certificate.js      slika „Potvrda o vraćenom minutu“
 └── assets/
-    ├── ghosts/             tela, odeća i kosa sedam duhova (.bin oblik, .webp tonovi)
+    ├── ghosts/             tela, odeća i kosa sedam duhova (.bin oblik, .webp tonovi) i sličice lica (lice-*)
     ├── models/             ◄ ovde idu .glb modeli iz Meshy.ai
     └── targets/            targets.mind + 6 demo slika za probu
 ```

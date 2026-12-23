@@ -326,8 +326,8 @@ const Motion = (() => {
           if (step && this.placed) {
             const h = this.sense(), hero = this.get('#hero'); hero.updateWorldMatrix(true, false); this.ghost.setFromMatrixPosition(hero.matrixWorld);
             const dx = this.ghost.x - this.goal.x, dz = this.ghost.z - this.goal.z, d = Math.hypot(dx, dz), off = Math.atan2(-dx, -dz) - h;
-            // Korak se računa pravo ka duhu, samo kad je u kadru, i staje na 1,3 m
-            if (Math.cos(off) > 0.85 && d > 1.3) { const go = Math.min(step, d - 1.3) / d; this.goal.x += dx * go; this.goal.z += dz * go; }
+            // Korak se računa pravo ka duhu, samo kad je u kadru, i staje na 1,5 m
+            if (Math.cos(off) > 0.85 && d > 1.5) { const go = Math.min(step, d - 1.5) / d; this.goal.x += dx * go; this.goal.z += dz * go; }
           }
           me.position.lerp(this.goal, 1 - Math.exp(-dt / 500));
         }
