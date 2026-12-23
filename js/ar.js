@@ -144,10 +144,22 @@ const AR = (() => {
   /* ---------- Duh u prostoru ----------
      Mere su u metrima. FOV je približan vidni ugao zadnje kamere telefona.
      Duh čeka na station.distance metara; razgovor počinje kad mu igrač priđe na "talk". */
-  const FOV = 64;
+  const FOV = Motion.fov();
   let talk = 3;
   let xrReady = false, talking = false;
-  const detect = async () => { try { xrReady = !!await navigator.xr?.isSessionSupported('immersive-ar'); } catch { xrReady = false; } return xrReady; };
+  /* Neki telefoni okretanje pogrešno mere kao hodanje, pa duh "beži" i po 10 metara. Greška je u ARCore-u,
+     ne u igri: github.com/google-ar/arcore-android-sdk/issues/1779 i 1727. Njima AR ne palimo.
+     Ostale hvata provera u motion.js (ghost-runaway), i to se pamti 7 dana. */
+  const FAULTY = ['2406APNFAG']; // Xiaomi 14T
+  const memory = 'timerift.ar';
+  let faulty = false;
+  const detect = async () => {
+    try { faulty = Date.now() - Number(localStorage.getItem(memory) || 0) < 6048e5; } catch {}
+    try { const { model } = await navigator.userAgentData.getHighEntropyValues(['model']); if (FAULTY.includes(model)) faulty = true; } catch {}
+    if (FAULTY.some(m => navigator.userAgent.includes(m))) faulty = true;
+    try { xrReady = !faulty && !!await navigator.xr?.isSessionSupported('immersive-ar'); } catch { xrReady = false; }
+    return xrReady;
+  };
   detect();
   /* Zašto AR nije krenuo, rečima koje pomažu igraču */
   const explain = e => ({
@@ -170,18 +182,18 @@ const AR = (() => {
     const i = Motion.info, n = v => v.toFixed(1).replace('.', ',');
     if (!scene?.querySelector('[wanderer]')) return `AR: ${xrReady ? 'ARCore je dostupan' : 'nema ARCore prikaza'}`;
     if (i.xr) return `ARCore radi${i.lost ? ', ali NE PRATI hod' : ''} · ${i.floor ? `pod nađen, telefon na ${n(i.height)} m` : 'pod nije nađen'}${i.placed ? ` · duh na ${n(i.range)} m · ${i.pinned ? `usidren, popravke ${Math.round(i.fix * 100)} cm` : 'bez sidra'}` : ''}`;
-    return `Rezerva bez ARCore-a: ${why} · ${i.sensor || 'nema senzora'}, koraka ${i.steps} · duh na ${n(i.range)} m`;
+    return `${faulty ? 'Mirni način' : 'Rezerva bez ARCore-a'}: ${why} · ${i.sensor || 'nema senzora'}, koraka ${i.steps} · ugao kamere ${Math.round(i.fov)}°${i.tuned ? ' izmeren' : ''} · duh na ${n(i.range)} m`;
   }
   const walker = () => scene?.querySelector('[wanderer]')?.components.wanderer;
 
   /* tapped: WebXR sme da se pokrene samo iz dodira */
-  async function appear(station, { onSide, onRange, onPlaced, onLost }, tapped) {
+  async function appear(station, { onSide, onRange, onPlaced, onLost, onFaulty }, tapped) {
     const id = ++session; // prekida praćenje slike
     clearScene();
     await loadAframe();
     if (id !== session) return;
     const xr = xrReady && tapped;
-    why = xr ? '' : xrReady ? 'Duh je stigao bez dodira.' : 'Ovaj pregledač ne nudi AR. Otvori igru u Chrome-u i proveri „Google Play Services for AR“.';
+    why = xr ? '' : faulty ? 'Ovaj telefon u AR-u pogrešno meri hodanje.' : xrReady ? 'Duh je stigao bez dodira.' : 'Ovaj pregledač ne nudi AR. Otvori igru u Chrome-u i proveri „Google Play Services for AR“.';
     xrWanted = xr;
     if (xr) stopCamera(); // ARCore traži kameru samo za sebe
     else if (!stream) startCamera(id).catch(() => {});
@@ -193,6 +205,12 @@ const AR = (() => {
     if (id !== session) return;
     // Što je duh bliže postavljen, to mu treba prići bliže, da uvek ostane malo šetnje
     s.addEventListener('ghost-placed', e => { if (!talking) talk = Math.max(1.4, Math.min(2.4, e.detail.distance * 0.6)); onPlaced?.(); });
+    s.addEventListener('ghost-runaway', () => {
+      if (faulty) return;
+      faulty = true; xrReady = false; why = 'Ovaj telefon u AR-u pogrešno meri hodanje.';
+      try { localStorage.setItem(memory, Date.now()); } catch {}
+      onFaulty?.(); s.exitVR();
+    });
     s.addEventListener('ghost-lost', e => onLost?.(e.detail.lost));
     s.addEventListener('ghost-side', e => onSide(e.detail.side));
     s.addEventListener('ghost-range', e => onRange(e.detail.range, talk));
@@ -217,8 +235,9 @@ const AR = (() => {
     s.addEventListener('enter-vr', () => { overlay.classList.add('xr'); night.visible = true; });
     s.addEventListener('exit-vr', () => { // igrač je pritisnuo "nazad": nastavi u običnom prikazu
       overlay.classList.remove('xr'); night.visible = false;
-      why = 'AR prikaz je prekinut.';
       if (id !== session) return;
+      if (faulty) { xrWanted = brokeXR = false; startCamera(id).catch(() => {}); return; }
+      why = 'AR prikaz je prekinut.';
       brokeXR = true;
       if (!document.hidden) revive();
     });
@@ -290,8 +309,8 @@ const AR = (() => {
 
   /* ---------- Prolog: duhovi oko igrača ---------- */
   // Mesto gosta u odnosu na domaćina: [levo-desno prema daljini, koliko iznad poda, koliko iza domaćina]
-  const SPOTS = [[-0.23, 0, 0.9], [-0.17, 0.45, 2.3], [0.17, 0.45, 2.3], [0.23, 0, 0.9], [0, 1, 3]], EXITS = ['-9 4 -14', '-4 11 -16', '4 11 -16', '9 4 -14', '0 13 -16'];
-  const SIZE = 0.75;
+  const SPOTS = [[-0.27, 0, 0.5], [-0.2, 0.6, 1.3], [0.2, 0.6, 1.3], [0.27, 0, 0.5], [0, 1.1, 1.8]], EXITS = ['-9 4 -14', '-4 11 -16', '4 11 -16', '9 4 -14', '0 13 -16'];
+  const SIZE = 0.6;
   const ground = () => walker()?.get('#hero').position.y ?? -1.4;
   const place = ([x, y, back], sink = 0) => { const d = talkAt + back; return `${(x * d).toFixed(2)} ${(ground() + y - sink).toFixed(2)} -${d.toFixed(2)}`; };
   let guests = [];
@@ -319,7 +338,7 @@ const AR = (() => {
   }
 
   /* Finale: pod se otvori, a svi duhovi izađu iz njega i podignu čaše */
-  const CIRCLE = [[-0.23, 0.05, 0.9], [0.23, 0.05, 0.9], [-0.19, 0.6, 2.4], [0.19, 0.6, 2.4], [0, 1.25, 3.2]];
+  const CIRCLE = [[-0.27, 0, 0.5], [0.27, 0, 0.5], [-0.22, 0.65, 1.3], [0.22, 0.65, 1.3], [0, 1.1, 1.8]];
   function party(stations) {
     if (!scene) return;
     if (walker()) talkAt = walker().rebase();
@@ -338,23 +357,23 @@ const AR = (() => {
     });
     const glasses = document.createElement('a-entity'), near = talkAt * 0.6;
     glasses.setAttribute('position', `0 ${(-0.05 * near).toFixed(2)} -${near.toFixed(2)}`); glasses.setAttribute('scale', [1, 1, 1].map(() => (near * 0.07).toFixed(3)).join(' '));
-    glasses.innerHTML = toast('#ffd166');
+    glasses.innerHTML = toast('#ffd166', '#ffd166');
     scene.querySelector('#anchor').append(glasses);
   }
   /* Duh koji govori se približi; -1 = niko posebno */
   function focus(index) {
-    guests.forEach((el, i) => el.setAttribute('animation__size', { property: 'scale', to: i === index ? '1 1 1' : `${SIZE} ${SIZE} ${SIZE}`, dur: 450, easing: 'easeOutBack' }));
+    guests.forEach((el, i) => el.setAttribute('animation__size', { property: 'scale', to: i === index ? '0.85 0.85 0.85' : `${SIZE} ${SIZE} ${SIZE}`, dur: 450, easing: 'easeOutBack' }));
   }
   function scatter() {
     guests.forEach((el, i) => el.setAttribute('animation__leave', { property: 'position', to: EXITS[i % EXITS.length], dur: 1500, delay: i * 220, easing: 'easeInCubic' }));
   }
 
   /* Dve čaše koje se kucaju */
-  function toast(c) {
-    const glow = `color:${c}; emissive:${c}; emissiveIntensity:0.35; metalness:0.2; roughness:0.25`;
+  function toast(c, drink) {
+    const glow = `color:${c}; emissive:${c}; emissiveIntensity:0.15; metalness:0.2; roughness:0.25`;
     const glass = (x, tilt) => `<a-entity position="${x} 0 0" rotation="0 0 ${tilt}" animation="property:rotation; from:0 0 ${tilt * 0.2}; to:0 0 ${tilt * 1.6}; dir:alternate; loop:true; dur:700; easing:easeInOutSine">
       <a-cone radius-bottom="0.03" radius-top="0.3" height="0.4" position="0 0.3 0" open-ended="true" material="color:#ffffff; transparent:true; opacity:0.4; side:double; metalness:0.1; roughness:0.1"></a-cone>
-      <a-cone radius-bottom="0.03" radius-top="0.24" height="0.31" position="0 0.27 0" material="${glow}"></a-cone>
+      <a-cone radius-bottom="0.03" radius-top="0.24" height="0.31" position="0 0.27 0" material="color:${drink}; emissive:${drink}; emissiveIntensity:0.2; transparent:true; opacity:0.8"></a-cone>
       <a-cylinder radius="0.022" height="0.42" position="0 -0.1 0" material="${glow}"></a-cylinder>
       <a-cylinder radius="0.19" height="0.025" position="0 -0.31 0" material="${glow}"></a-cylinder></a-entity>`;
     return `<a-entity>${glass(-0.36, -9)}${glass(0.36, 9)}</a-entity>`;
@@ -392,5 +411,5 @@ const AR = (() => {
     });
   }
 
-  return { open, report, detect, tryXR, retry, revive, get why() { return why; }, get tracking() { return !!scene?.is('ar-mode'); }, appear, call, converse, aim, drop, recenter, get xrReady() { return xrReady; }, summon, focus, scatter, guest, party, close, preload };
+  return { open, report, get faulty() { return faulty; }, detect, tryXR, retry, revive, get why() { return why; }, get tracking() { return !!scene?.is('ar-mode'); }, appear, call, converse, aim, drop, recenter, get xrReady() { return xrReady; }, summon, focus, scatter, guest, party, close, preload };
 })();

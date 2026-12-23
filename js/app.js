@@ -230,6 +230,7 @@ const App = (() => {
             }
             if (side === 'in') status(`Priđi mu, još ${Math.ceil(d - talk)} m`);
           },
+          onFaulty: () => { if (!live()) return; blind = false; toast('Telefon pogrešno meri hodanje. Prelazim na mirni način, duh ostaje.'); if (phase === 'waiting') { ready = false; } },
           onLost: lost => {
             if (!live()) return;
             blind = lost;
@@ -262,7 +263,7 @@ const App = (() => {
       aiming = false; best = Infinity; since = performance.now();
       const steady = AR.tracking;
       $('btn-ar').classList.toggle('hidden', steady || !AR.xrReady);
-      $('scan-hint').textContent = (steady ? '' : `AR nije uključen, pa duh ne stoji mirno. ${AR.xrReady && !tapped ? 'Pritisni „Uključi AR“.' : AR.why} `) + 'Priđi mu polako. Gledaj kuda hodaš: prozori, terase i stepenice su stvarni.';
+      $('scan-hint').textContent = (steady || AR.faulty ? '' : `AR nije uključen, pa duh ne stoji mirno. ${AR.xrReady && !tapped ? 'Pritisni „Uključi AR“.' : AR.why} `) + 'Priđi mu polako. Gledaj kuda hodaš: prozori, terase i stepenice su stvarni.';
       $('btn-move').classList.remove('hidden'); $('btn-move').textContent = 'Premesti ga';
       $('btn-move').onclick = moveGhost;
       $('btn-simulate').textContent = 'Pozovi ga bliže'; $('btn-simulate').disabled = false;
@@ -361,6 +362,7 @@ const App = (() => {
     const offer = on => { probe.classList.toggle('hidden', !on); go.className = on ? 'btn-ghost w-full mt-3' : 'btn-main mt-6'; go.textContent = on ? 'Nastavi bez AR-a' : 'Sve jasno, idemo'; };
     offer(false);
     AR.detect().then(ok => {
+      if (AR.faulty) { ar('ok', 'Mirni način. Ovaj model u AR-u pogrešno meri hodanje, pa duh drži pravac i raste kad koračaš ka njemu.'); return offer(false); }
       ar('warn', ok ? 'Telefon ga podržava. Pritisni „Uključi AR“, da duhovi stoje u mestu.' : 'Ovaj pregledač ga ne nudi. Otvori igru u Chrome-u i instaliraj „Google Play Services for AR“. Bez njega duhovi šetaju po ekranu.');
       offer(ok);
     });

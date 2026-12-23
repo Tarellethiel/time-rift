@@ -56,6 +56,7 @@ Nova verzija: u Cloudflare panelu otvori projekat, pa u podešavanjima ponovo ot
 
 Duh staje na pod koji igrač pokaže telefonom i više se ne pomera sam: usidren je za prostor, a samo jedva primetno lebdi. Lice mu je oko visine očiju. U Test Mode-u narandžasti red na skeneru kaže da li radi ARCore ili rezerva. Kako mu prilaziš, postaje veći, a razgovor počinje kad mu priđeš.
 - **Android sa ARCore podrškom** (Google Play usluge za AR): telefon prati prostor, prepoznaje pod, a ako je ispred zid, duh stane bliže.
+- **Xiaomi 14T i telefoni sa istom greškom**: ARCore im okretanje meri kao hodanje ([prijava kod Googla](https://github.com/google-ar/arcore-android-sdk/issues/1779)), pa duh „beži“. Igra to prepozna i pređe na mirni način, isti kao za ostale telefone.
 - **Ostali telefoni**: igra prati okretanje i broji korake. Približavanje radi, ali je grublje.
 - **Premesti ga**: usmeri telefon u slobodan deo poda i klikni **Stavi ga ovde**. **Pozovi ga bliže**: duh dođe do tebe, za probu u sobi.
 - Udaljenost na kojoj čeka je `distance` u `config.js`. Nameštaj još ne zaklanja duha.

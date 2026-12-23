@@ -2,7 +2,7 @@
 <html lang="sr-Latn">
 <head>
   <meta charset="utf-8">
-  <meta name="game-version" content="b98e0b6a38">
+  <meta name="game-version" content="ab76b2b3bc">
   <script>
     /* Dodaje tools/objavi.py: ako je telefon otvorio staru verziju iz keša, osveži jednom. */
     fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => {
@@ -12,6 +12,7 @@
       location.reload();
     }).catch(() => {});
   </script>
+  <script>if (/Android/.test(navigator.userAgent)) document.documentElement.classList.add('android')</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#071012">
   <title>Time Rift: Novi Sad</title>
@@ -38,7 +39,7 @@
       --font-ghost: "Spectral", Georgia, serif;
     }
   </style>
-  <link rel="stylesheet" href="css/style.css?v=e50c8b1078">
+  <link rel="stylesheet" href="css/style.css?v=7aa89335fa">
 </head>
 <body class="bg-void text-bone font-sans">
 
@@ -195,11 +196,11 @@
   <script src="js/audio.js?v=64df77f112"></script>
   <script src="js/map.js?v=bc35beccd1"></script>
   <script src="js/spectre.js?v=8e4fda6cfd"></script>
-  <script src="js/motion.js?v=b1fabfbd8d"></script>
-  <script src="js/ar.js?v=fb83db418a"></script>
+  <script src="js/motion.js?v=288a893c7d"></script>
+  <script src="js/ar.js?v=bcebddc6fc"></script>
   <script src="js/ghost.js?v=347c9709a7"></script>
   <script src="js/voucher.js?v=7d10ce2d12"></script>
   <script src="js/certificate.js?v=b04f342ecf"></script>
-  <script src="js/app.js?v=d61eb5297d"></script>
+  <script src="js/app.js?v=f221fe64ca"></script>
 </body>
 </html>
