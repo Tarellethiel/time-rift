@@ -128,7 +128,7 @@ const CONFIG = {
   },
 
   /* ---------------- HOD ----------------
-     Igrač hoda sa telefonom u džepu. Pre polaska golub kaže: walk (kuda), pa landmark („izvadi telefon kad vidiš…“).
+     Igrač hoda sa telefonom u džepu. Pre polaska golub kaže: walk (kuda), pa landmark („izvadi telefon kad stigneš do…“).
      Na mestu: stand (gde stati i kuda gledati). Proveri ih na terenu, mesto mora da bude van kolovoza i prolaza. */
   walking: {
     metersPerMinute: 60,     // sa vijuganjem i gužvom, po vazdušnoj liniji
@@ -149,7 +149,7 @@ const CONFIG = {
       color: '#c9b3ff',
       targetIndex: 0,
       walk: 'Iz Škripe idi ka Pozorišnom trgu. Na prelazu gledaj semafor, ne duhove.',
-      landmark: 'belu zgradu sa širokim stepenicama',
+      landmark: 'bele zgrade sa širokim stepenicama',
       stand: 'Stani na ravno ispred stepenica, ne na njih. Gledaj ka natpisu iznad ulaza.',
       distance: 4,
       model: null, modelScale: 1, modelPosition: '0 0 0',
@@ -200,7 +200,7 @@ const CONFIG = {
       color: '#38f2cf',
       targetIndex: 1,
       walk: 'Prođi pored Gradske kuće i izađi na Trg slobode.',
-      landmark: 'šareni, šiljati toranj sa satom',
+      landmark: 'šarenog, šiljatog tornja sa satom',
       stand: 'Stani na trg ispred crkve, nekoliko koraka od vrata, da ne smetaš onima koji ulaze. Gledaj ka glavnom ulazu.',
       distance: 4,
       model: null, modelScale: 1, modelPosition: '0 0 0',
@@ -232,7 +232,7 @@ const CONFIG = {
       color: '#86c5ff',
       targetIndex: 2,
       walk: 'Idi Zmaj Jovinom do kraja, pa skreni desno u Dunavsku. Pored crvenkastog dvora samo prođi, tamo još nije tvoj red.',
-      landmark: 'ulaz u Dunavski park',
+      landmark: 'ulaza u Dunavski park',
       stand: 'Stani na trotoar kod ulaza u park, sa strane, van kolovoza. Okreni se niz Dunavsku ulicu.',
       distance: 4,                    // na koliko metara duh čeka igrača
       // >>> MESHY.AI MODEL: npr. 'assets/models/teodor.glb' (null = ugrađeni duh)
@@ -271,7 +271,7 @@ const CONFIG = {
       color: '#9dff6e',
       targetIndex: 3,
       walk: 'Vrati se Dunavskom ka centru, do kraja ulice.',
-      landmark: 'pesnika od bronze ispred crvenkastog dvora',
+      landmark: 'bronzanog pesnika ispred crvenkastog dvora',
       stand: 'Stani kod spomenika, licem ka dvoru i njegovom balkonu. Ostavi mesta onima koji prolaze.',
       distance: 4,
       model: null, modelScale: 1, modelPosition: '0 0 0',
@@ -305,7 +305,7 @@ const CONFIG = {
       color: '#ffb074',
       targetIndex: 4,
       walk: 'Vrati se Zmaj Jovinom, sve do trga.',
-      landmark: 'veliki spomenik na sredini trga',
+      landmark: 'velikog spomenika na sredini trga',
       stand: 'Stani pored spomenika, licem ka Gradskoj kući i njenim lukovima.',
       distance: 4,
       model: null, modelScale: 1, modelPosition: '0 0 0',
@@ -336,7 +336,7 @@ const CONFIG = {
       color: '#ffd166',
       targetIndex: 5,
       walk: 'Vrati se tamo gde je sve počelo: Škripa, Jevrejska 1. Na prelazu gledaj semafor, ne duhove.',
-      landmark: 'znak Škripa Pub',
+      landmark: 'znaka Škripa Pub',
       stand: 'Uđi, pa se skloni od vrata i šanka. Nađi mirno mesto i gledaj ka podu ispred sebe.',
       distance: 4,
       finale: true,                   // posle ove stanice ide vaučer

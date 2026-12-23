@@ -104,7 +104,7 @@ Tekstove menjaš u `config.js`. Kad promeniš zagonetku, proveri da su oba savet
 
 ## Kako igrač nalazi duha
 
-1. Posle svake stanice golub kaže kuda, koliko minuta i **„Telefon u džep, izvadi ga kad vidiš…“**. Dok je telefon u džepu, pregledač ne prati lokaciju i ne može da zazvoni, zato igrač prati orijentir, a ne ekran.
+1. Posle svake stanice golub kaže kuda, koliko minuta i **„Telefon u džep, izvadi ga kad stigneš do…“**. Dok je telefon u džepu, pregledač ne prati lokaciju i ne može da zazvoni, zato igrač prati orijentir, a ne ekran.
 2. Kad se igra opet otvori, lokacija se odmah osveži. Ako GPS greši, na manje od 150 m postoji dugme **Ovde sam, GPS greši**.
 3. **Stani ovde** kaže gde stati i kuda gledati, pa se tek onda pali kamera.
 4. Traženje traje najviše 15 sekundi. Posle toga se duh sam javi, a ako mu igrač ne prilazi, igra podseti na dugme **Pozovi ga bliže**.
