@@ -51,6 +51,16 @@ def stamp(text, pattern):
     return re.sub(pattern, add, text)
 
 
+def stamp_templates(text):
+    """Putanje kao `assets/ghosts/${ime}.bin` dobijaju zajednički otisak svih takvih fajlova."""
+    def add(m):
+        files = sorted((REPO / m.group(1)).glob('*' + m.group(3)))
+        if not files:
+            return m.group(0)
+        return f'`{m.group(1)}/{m.group(2)}{m.group(3)}?v={digest(b"".join(f.read_bytes() for f in files))}`'
+    return re.sub(r'`(assets/[\w/-]+)/(\$\{\w+\})(\.\w+)`', add, text)
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
@@ -65,6 +75,9 @@ def main():
     # Prvo config.js (slike i modeli), jer od njega zavisi njegov otisak u index.html.
     config = REPO / 'js/config.js'
     config.write_text(stamp(config.read_text('utf-8'), r"(['\"])(assets/[^'\"?]+)(['\"])"), 'utf-8')
+
+    for script in sorted((REPO / 'js').glob('*.js')):
+        script.write_text(stamp_templates(script.read_text('utf-8')), 'utf-8')
 
     html = stamp((src / 'index.html').read_text('utf-8'), r'((?:src|href)=")((?:css|js|assets)/[^"?]+)(")')
     version = digest(html.encode())

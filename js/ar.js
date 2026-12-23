@@ -357,7 +357,7 @@ const AR = (() => {
     });
     const glasses = document.createElement('a-entity'), near = talkAt * 0.6;
     glasses.setAttribute('position', `0 ${(-0.05 * near).toFixed(2)} -${near.toFixed(2)}`); glasses.setAttribute('scale', [1, 1, 1].map(() => (near * 0.07).toFixed(3)).join(' '));
-    glasses.innerHTML = toast('#ffd166', '#ffd166');
+    glasses.innerHTML = toast('#8fbfd4', '#d9a85e');
     scene.querySelector('#anchor').append(glasses);
   }
   /* Duh koji govori se približi; -1 = niko posebno */

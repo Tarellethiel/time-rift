@@ -16,13 +16,15 @@ time-rift/
 │   ├── app.js              tok igre, progres, Test Mode
 │   ├── map.js              Leaflet mapa, GPS, udaljenost
 │   ├── ar.js               kamera, MindAR, raspored duhova u prostoru
-│   ├── spectre.js          izgled duha: veo, oči, izmaglica, rekviziti
+│   ├── human.js            učitavanje ljudske figure i providni materijal
+│   ├── spectre.js          ko šta nosi i drži, oči, izmaglica
 │   ├── motion.js           duh ostaje na mestu; da li telefon miruje i kuda gleda
 │   ├── ghost.js            dijalozi i zadaci (izbor, šifra, diktafon, mirovanje, zdravica)
 │   ├── audio.js            šum, efekti, šapat (Web Speech API)
 │   ├── voucher.js          kod od 6 cifara i tajmer
 │   └── certificate.js      slika „Potvrda o vraćenom minutu“
 └── assets/
+    ├── ghosts/             tela, odeća i kosa sedam duhova (.bin oblik, .webp tonovi)
     ├── models/             ◄ ovde idu .glb modeli iz Meshy.ai
     └── targets/            targets.mind + 6 demo slika za probu
 ```
@@ -131,7 +133,7 @@ Dugme **Simuliraj skeniranje traga** radi uvek, i bez slike.
 
 Ako se fajl ne učita, igra prikazuje ugrađeni objekat. Draco kompresija traži dodatni dekoder, pa izvezi model bez nje.
 
-Izgled ugrađenih duhova menjaš u `js/spectre.js`: `LOOKS` za rekvizite, a `light` i `deep` za boje.
+Izgled ugrađenih duhova menjaš u `js/spectre.js`: `LOOKS` za rekvizite, a `light` i `deep` za boje. Tela, odeća i kosa su u `assets/ghosts/`, napravljeni od MakeHuman podataka pod CC0 licencom (slobodni i za komercijalnu upotrebu); lica su zadata ručno i nisu ni po kome stvarnom. Ako se figura ne učita, igra crta jednostavnijeg duha.
 
 Isto važi za vodiča iz prologa (`prologue.model`). Tvoj model zamenjuje duha na toj stanici; u prologu i zdravici duhovi ostaju ugrađeni.
 
