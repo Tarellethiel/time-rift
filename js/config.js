@@ -112,6 +112,7 @@ const CONFIG = {
       'Teodor, sajdžija iz Dunavske. Sve satove u ulici sam usporio na pola. Ljudi su jurili, a ja sam hteo na miru da popijem espreso.',
       'Jutros prebrojim vreme, kad ono, gradu fali tačno jedan minut. Neko ga je ukrao. Zato je vreme puklo na šest mesta, sve tamo gde nema parkinga. A iz pukotina su ispali oni.'
     ],
+    arrival: 'Dolaze. Polako, kao i uvek.',   // natpis dok se duhovi skupljaju iz magle
     // Posle replike broj `after` Teodor klikne sat i vreme stane na `seconds` sekundi. freeze: null = bez toga.
     freeze: { after: 2, seconds: 5, button: 'Gledam u sat',
       text: 'Ne veruješ da vreme može da stane? Gledaj me u sat. I ne trepći, to se posebno naplaćuje.',

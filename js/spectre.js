@@ -110,8 +110,9 @@ const Spectre = (() => {
         const w = look.shoulders, v = look.veil;
         sprite('#3f9fd0', 3.1, 0, 0, 1.05, -0.3, 0.30).scale.y = 3.9;                         // sjaj iza duha
         const kit = { look, w, v, cloth, add, lathe, sprite, colors: { deep, light } };
-        Human.load(this.data.look).then(data => { if (!this.gone) this.human(THREE, kit, data); })
-          .catch(e => { console.warn('Duh bez modela:', e); if (!this.gone) this.simple(THREE, kit); });
+        Human.load(this.data.look).then(data => { if (!this.gone) { this.human(THREE, kit, data); this.ready = true; } })
+          .catch(e => { console.warn('Duh bez modela:', e); if (!this.gone) { this.simple(THREE, kit); this.ready = true; } });
+        this.puff = () => sprite('#a9d9ee', 1, 8, 0, 0, 0, 0, THREE.NormalBlending);
 
         // Izmaglica oko nogu
         for (let i = 0; i < 7; i++) {
@@ -124,7 +125,7 @@ const Spectre = (() => {
       /* Čovek: gotova figura, a pokrivala za glavu, naočare i predmeti idu preko nje */
       human(THREE, { look, add, sprite, colors }, data) {
         const body = Human.figure(THREE, data, colors), { info } = body, solid = o => this.solid(o);
-        this.mats.push(body.material); this.map = body.map; this.cut = body.cut; body.group.userData.body = true; this.root.add(body.group);
+        this.mats.push(body.material); this.map = body.map; this.cut = body.cut; this.formed = body.form; body.group.userData.body = true; this.root.add(body.group);
         for (const [x, y, z] of info.eyes) { sprite('#4fd8ff', 0.075, 6, x, y, z + 0.02, 0.6); sprite('#ffffff', 0.017, 7, x, y, z + 0.02, 0.8); }
         // Glava: (0,0,0) je između očiju, z ka licu
         const [l, r] = info.eyes, t = info.turn, crown = new THREE.Group();
@@ -450,6 +451,35 @@ const solid = o => this.solid(o);
 
       /* Kad se pravi pod otvori, daske oko Babe Škripe nestanu */
       dropPlanks() { this.boards?.forEach(b => { b.visible = false; }); },
+      /* Duh se zgusne iz magle: magla, pa oči, pa obris, pa lice, odeća i na kraju predmeti. Čeka i ako se model još preuzima. */
+      condense(ms, delay = 0) {
+        this.birth = { ms, at: -delay, parts: null, puffs: Array.from({ length: 9 }, (_, i) => Object.assign(this.puff(), { userData: { fog: true, a: i * 2.4, y: (i + 0.5) / 9 } })) };
+        this.gather(0);
+      },
+      gather(dt) {
+        const b = this.birth, ramp = (from, to) => { const x = Math.min(1, Math.max(0, (k - from) / (to - from))); return x * x * (3 - 2 * x); };
+        if (b.at < 0 || this.ready) b.at += dt; else b.at = Math.min(b.at + dt, b.ms * 0.15);
+        const k = Math.max(0, b.at / b.ms);
+        if (this.ready && !b.parts) {
+          b.parts = [];
+          this.root.traverse(o => {
+            const m = o.material, u = m?.uniforms; if (!m || o.userData.fog || u?.form) return;
+            const value = u ? u.alpha || u.fade : null, eyes = o.isSprite && (o.renderOrder === 6 || o.renderOrder === 7);
+            b.parts.push({ o, m, value, full: value ? value.value : m.opacity, from: eyes ? 0.14 : o.isSprite ? 0.1 : u?.fade ? 0.25 : 0.62, to: eyes ? 0.34 : o.isSprite ? 0.7 : u?.fade ? 0.9 : 1 });
+          });
+        }
+        if (this.formed) this.formed.value = k >= 1 ? 1 : Math.min(0.999, ramp(0.2, 1));
+        for (const { o, m, value, full, from, to } of b.parts || []) { const v = full * ramp(from, to); o.visible = v > 0.004; if (value) value.value = v; else m.opacity = v; }
+        if (!b.parts) this.root.children.forEach(o => { if (!o.userData.fog) o.visible = false; });
+        else this.root.children.forEach(o => { if (!o.material) o.visible = true; });
+        for (const s of b.puffs) { // pramenovi se skupljaju spolja ka telu i penju se
+          const { a, y } = s.userData, turn = a + k * 2.2, wide = 0.12 + (1 - ramp(0, 0.8)) * 0.55, size = 0.95 - 0.35 * ramp(0, 1);
+          s.position.set(Math.cos(turn) * wide, 0.1 + y * 1.7 * ramp(0, 0.45 + y * 0.25), Math.sin(turn) * wide * 0.6); s.scale.set(size, size * 0.8, 1);
+          s.material.opacity = 0.3 * ramp(0, 0.2) * (1 - ramp(0.5, 1)); s.visible = k > 0;
+        }
+        if (k < 1 || !b.parts) return;
+        b.puffs.forEach(s => { this.root.remove(s); s.material.dispose(); }); this.birth = null;
+      },
       /* Dok duh izlazi iz poda, crta se samo ono što je iznad njega; from = visina poda */
       rise(from) { this.from = from; },
       emerge() {
@@ -460,6 +490,7 @@ const solid = o => this.solid(o);
       },
       tick(now, dt) {
         if (this.from !== undefined) this.emerge();
+        if (this.birth) this.gather(Math.min(dt, 100));
         const t = now / 1000 + this.phase;
         this.mats.forEach(m => { m.uniforms.time.value = t; });
         // Lebdi i blago se ljuljuška u mestu
