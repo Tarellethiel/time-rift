@@ -2,7 +2,7 @@
 const App = (() => {
   const $ = id => document.getElementById(id);
   const KEY = 'timerift.v3', STATIONS = CONFIG.stations;
-  const state = Object.assign({ solved: 0, voucher: null, test: false, tested: false, prologue: false, extras: {}, team: 1, phoneOk: false }, read());
+  const state = Object.assign({ solved: 0, voucher: null, test: false, tested: false, prologue: false, extras: {}, team: 1, crew: '', phoneOk: false }, read());
   if (state.solved || !CONFIG.prologue.enabled) state.prologue = true;
   if (!CONFIG.allowTestMode) state.test = false;
   let gpsMessage = '', arrived = false, walking = false, scanning = false, scanId = 0, flying = false, toastTimer;
@@ -339,6 +339,26 @@ const App = (() => {
     Object.assign(state, { solved: 0, voucher: null, tested: false, extras: {}, prologue: !CONFIG.prologue.enabled }); save();
     render(); GameMap.setSimulated(true);
   }
+  /* Test Mode: kao da si upravo stigla na tačku i (-1 je prolog). Ide istim putem kao pravi dolazak. */
+  function jumpTo(i) {
+    if (flying || walking || scanning) return;
+    $('test-stops').open = false;
+    if (visiting) { Ghost.dismiss(); visiting = false; }
+    Object.assign(state, { solved: Math.max(i, 0), voucher: null, tested: true, prologue: i >= 0 }); save();
+    render(); GameMap.setSimulated(true);
+    if (i < 0) return arrive();
+    Human.load(STATIONS[i].ghost.portrait).catch(() => {});
+    walking = true;
+    GameMap.walkTo(STATIONS[i], () => { walking = false; update(); arrive(); });
+  }
+  function listStops() {
+    [CONFIG.prologue, ...STATIONS].forEach((s, n) => {
+      const li = document.createElement('li'), text = document.createElement('span'), who = document.createElement('small'), b = document.createElement('button');
+      text.textContent = n ? `${n}. ${s.name}` : 'Početak u Škripi'; who.textContent = s.ghost.name; text.append(who);
+      b.textContent = 'Stigla sam ovde'; b.setAttribute('aria-label', `Stigla sam ovde: ${text.firstChild.textContent}`); b.onclick = () => jumpTo(n - 1);
+      li.append(text, b); $('test-list').append(li);
+    });
+  }
   /* Isključi simulaciju i pusti prolog na pravoj GPS lokaciji */
   function prologueHere() {
     Object.assign(state, { solved: 0, voucher: null, tested: false, extras: {}, prologue: false });
@@ -417,12 +437,14 @@ const App = (() => {
     const pick = n => { state.team = n; save(); team.forEach((b, i) => b.setAttribute('aria-pressed', i + 1 === n)); $('team-note').textContent = n === 1 ? 'Sve uloge su tvoje.' : `Jedan telefon za sve. Dogovorite se ko je igrač 1${n === 2 ? ' i 2' : n === 3 ? ', 2 i 3' : ', 2, 3 i 4'}, uloge se menjaju na svakoj stanici.`; };
     team.forEach((b, i) => { b.onclick = () => pick(i + 1); });
     pick(state.team);
+    $('crew').value = state.crew; $('crew').oninput = e => { state.crew = e.target.value.trim().replace(/\s+/g, ' ').slice(0, 24); save(); };
     $('btn-test').onclick = () => setTest(!state.test);
     $('btn-skip').onclick = () => {
       if (flying || visiting) return;
       if (!state.prologue) { state.prologue = true; save(); render(); GameMap.fit(); return; }
       if (current() && !walking) { state.tested = true; solved(current()); }
     };
+    listStops();
     $('btn-reset').onclick = () => { if (!flying && !visiting) reset(); };
     $('btn-prologue').onclick = () => { if (!flying && !visiting) prologueHere(); };
     $('btn-sign').onclick = () => { const e = pending().find(e => e.lat); if (e && !walking && !visiting) GameMap.walkTo(e, update); };
@@ -436,5 +458,5 @@ const App = (() => {
   }
 
   document.addEventListener('DOMContentLoaded', init);
-  return { toast, get testing() { return state.test; } };
+  return { toast, get testing() { return state.test; }, get crew() { return state.crew; } };
 })();

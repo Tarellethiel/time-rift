@@ -124,7 +124,7 @@ const Spectre = (() => {
       /* Čovek: gotova figura, a pokrivala za glavu, naočare i predmeti idu preko nje */
       human(THREE, { look, add, sprite, colors }, data) {
         const body = Human.figure(THREE, data, colors), { info } = body, solid = o => this.solid(o);
-        this.mats.push(body.material); this.map = body.map; this.root.add(body.group);
+        this.mats.push(body.material); this.map = body.map; this.cut = body.cut; body.group.userData.body = true; this.root.add(body.group);
         for (const [x, y, z] of info.eyes) { sprite('#4fd8ff', 0.075, 6, x, y, z + 0.02, 0.6); sprite('#ffffff', 0.017, 7, x, y, z + 0.02, 0.8); }
         // Glava: (0,0,0) je između očiju, z ka licu
         const [l, r] = info.eyes, t = info.turn, crown = new THREE.Group();
@@ -317,7 +317,7 @@ const solid = o => this.solid(o);
         if (look.planks) for (let i = 0; i < 5; i++) { // podignute daske starog poda
           const grain = this.ink(THREE, 64, 256, (c, w, h) => { c.lineWidth = 2; for (let k = 0; k < 6; k++) { c.beginPath(); for (let y = 0; y <= h; y += 8) c.lineTo(6 + k * 10 + Math.sin(y / 37 + k + i) * 4, y); c.stroke(); } for (const y of [18, h - 18]) for (const x of [14, 50]) { c.beginPath(); c.arc(x, y, 4, 0, 7); c.fill(); } });
           const b = add(new THREE.BoxGeometry(0.17, 0.5 + (i % 2) * 0.16, 0.03), solid({ ink: grain, alpha: 0.5 }), 6, -0.46 + i * 0.23, 0.17 + (i % 2) * 0.05, 0.4 - Math.abs(i - 2) * 0.08);
-          b.rotation.set(-0.22, (i - 2) * -0.14, (i - 2) * -0.09);
+          b.rotation.set(-0.22, (i - 2) * -0.14, (i - 2) * -0.09); (this.boards ||= []).push(b);
         }
       },
 
@@ -448,7 +448,18 @@ const solid = o => this.solid(o);
         sprite('#ffb765', 0.5, 9, 0.27, 1.44 + y - 0.02, 0.38, 0.32);
       },
 
+      /* Kad se pravi pod otvori, daske oko Babe Škripe nestanu */
+      dropPlanks() { this.boards?.forEach(b => { b.visible = false; }); },
+      /* Dok duh izlazi iz poda, crta se samo ono što je iznad njega; from = visina poda */
+      rise(from) { this.from = from; },
+      emerge() {
+        const under = (this.from - this.el.parentElement.object3D.position.y) / (this.el.parentElement.object3D.scale.y || 1), out = under < 0.01;
+        if (this.cut) this.cut.value = out ? -9 : under;
+        for (const o of this.root.children) if (!this.mist.includes(o) && !o.userData.body) o.visible = out || (o.matrixAutoUpdate ? o.position.y : o.matrix.elements[13]) > under + 0.1;
+        if (out && this.cut) this.from = undefined;
+      },
       tick(now, dt) {
+        if (this.from !== undefined) this.emerge();
         const t = now / 1000 + this.phase;
         this.mats.forEach(m => { m.uniforms.time.value = t; });
         // Lebdi i blago se ljuljuška u mestu
@@ -459,7 +470,10 @@ const solid = o => this.solid(o);
           m.position.set(Math.cos(k) * r * 1.5, 0.12 + Math.sin(t * 0.4 + a) * 0.06, Math.sin(k) * r);
           m.scale.set(1.5 * s, 0.6 * s, 1);
         });
-        if (this.hourHand) { this.hourHand.rotation.z = this.direction * t * 0.05; this.minuteHand.rotation.z = this.direction * t * 0.6; }
+        if (this.hourHand) { // kad vreme stane, kazaljke stoje na dvanaest, a duh se i dalje njiše
+          this.clock = (this.clock || 0) + Math.min(dt, 100) / 1000 * (this.rush || 1); if (this.rush > 1) this.rush = Math.max(1, this.rush - dt / 60);
+          this.hourHand.rotation.z = this.stopped ? 0 : this.direction * this.clock * 0.05; this.minuteHand.rotation.z = this.stopped ? 0 : this.direction * this.clock * 0.6;
+        }
       },
       remove() {
         this.gone = true; this.map?.dispose();

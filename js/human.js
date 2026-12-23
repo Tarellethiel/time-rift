@@ -8,13 +8,13 @@ const Human = (() => {
     void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vV = -mv.xyz; vUv = uv; vY = position.y; gl_Position = projectionMatrix * mv; }`;
   // Isti oblik se crta dvaput: prvo samo dubina, pa boja. Tako se kroz duha vidi soba, a ne njegova unutrašnjost.
   const FRAGMENT = `
-    uniform sampler2D map; uniform vec3 deep, light; uniform float time, depthOnly; varying vec3 vN, vV; varying vec2 vUv; varying float vY;
+    uniform sampler2D map; uniform vec3 deep, light; uniform float time, depthOnly, cut; varying vec3 vN, vV; varying vec2 vUv; varying float vY;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
     float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
     void main() {
       vec4 t = texture2D(map, vUv);
-      if (t.a < 0.42) discard;
+      if (t.a < 0.42 || vY < cut) discard;                                                        // cut: deo koji je još ispod poda
       if (depthOnly > 0.5) { gl_FragColor = vec4(0.0); return; }
       vec3 n = normalize(vN), v = normalize(vV); if (dot(n, v) < 0.0) n = -n;
       float key = max(0.0, dot(n, normalize(vec3(-0.55, 0.6, 0.62)))), fill = 0.5 + 0.5 * n.y;
@@ -52,11 +52,12 @@ const Human = (() => {
     g.setAttribute('uv', new THREE.BufferAttribute(data.uv, 2, true));
     g.setIndex(new THREE.BufferAttribute(data.index, 1));
     const map = new THREE.Texture(picture); map.flipY = false; map.anisotropy = 4; map.needsUpdate = true;
+    const cut = { value: -9 };
     const material = depthOnly => new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide, transparent: true, colorWrite: !depthOnly, depthWrite: !!depthOnly,
-      uniforms: { map: { value: map }, deep: { value: colors.deep }, light: { value: colors.light }, time: { value: 0 }, depthOnly: { value: depthOnly } } });
+      uniforms: { map: { value: map }, deep: { value: colors.deep }, light: { value: colors.light }, time: { value: 0 }, depthOnly: { value: depthOnly }, cut } });
     const group = new THREE.Group(), solid = new THREE.Mesh(g, material(1)), color = new THREE.Mesh(g, material(0));
     solid.renderOrder = 2; color.renderOrder = 3; group.add(solid, color);
-    return { group, info, map, material: color.material };
+    return { group, info, map, cut, material: color.material };
   }
   return { load, figure };
 })();

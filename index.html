@@ -2,7 +2,7 @@
 <html lang="sr-Latn">
 <head>
   <meta charset="utf-8">
-  <meta name="game-version" content="2c5aa1c7eb">
+  <meta name="game-version" content="ca9f511a36">
   <script>
     /* Dodaje tools/objavi.py: ako je telefon otvorio staru verziju iz keša, osveži jednom. */
     fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => {
@@ -22,10 +22,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Spectral:ital,wght@0,500;1,500&display=swap">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
 
   <!-- Tailwind bez build koraka. Za produkciju ga zameni kompajliranim CSS-om. -->
-  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js" integrity="sha384-t+qLIxS5zM/KF99/doWY+dxTsavdvgayaZt8A9ntLsUjEkiXzYl5M3Ij8zVFPL9j" crossorigin="anonymous"></script>
   <style type="text/tailwindcss">
     @theme {
       --color-void: #071012;
@@ -39,7 +39,7 @@
       --font-ghost: "Spectral", Georgia, serif;
     }
   </style>
-  <link rel="stylesheet" href="css/style.css?v=539adc5912">
+  <link rel="stylesheet" href="css/style.css?v=15f17ed4ac">
 </head>
 <body class="bg-void text-bone font-sans">
 
@@ -55,6 +55,8 @@
         <p class="font-semibold">Koliko vas igra?</p>
         <div class="grid grid-cols-4 gap-2 mt-2"><button>1</button><button>2</button><button>3</button><button>4</button></div>
         <p id="team-note" class="text-sm text-mist mt-2" aria-live="polite"></p>
+        <label for="crew" class="block font-semibold mt-4">Ime ekipe <span class="text-mist font-normal">(ne mora)</span></label>
+        <input id="crew" type="text" maxlength="24" autocomplete="off" enterkeyhint="done" placeholder="Duhovi će ga zapamtiti">
       </div>
       <button id="btn-start" class="btn-main mt-4">Uključi skener</button>
       <p class="mt-3 text-sm text-mist">Prvo proveravamo telefon: lokaciju, kameru i bateriju. Gledaj i u saobraćaj, duhova ima dovoljno.</p>
@@ -86,7 +88,10 @@
         <span id="progress-text" class="font-semibold tabular-nums"></span>
       </div>
       <div id="test-panel" class="hidden mt-3 text-sm text-dev">
-        <p>Dev simulacija: klikni pin i stižeš na lokaciju. Klik na mapu te pomera i ispisuje koordinate.</p>
+        <details id="test-stops">
+          <summary>Stigla sam na… izaberi tačku</summary>
+          <ul id="test-list"></ul>
+        </details>
         <div class="flex flex-wrap gap-2 mt-2">
           <button id="btn-skip" class="btn-dev">Preskoči stanicu</button>
           <button id="btn-sign" class="btn-dev hidden">Idi do skrivenog znaka</button>
@@ -174,15 +179,16 @@
     <div class="min-h-full max-w-md mx-auto flex flex-col justify-center py-6">
       <h1 id="voucher-title" class="text-3xl font-bold leading-tight"></h1>
       <p id="voucher-lead" class="font-ghost text-lg mt-2 text-mist"></p>
-      <div id="ticket" class="ticket mt-6">
+      <div id="ticket" class="ticket mt-6"><div class="ticket-face">
+        <div class="ticket-coin" aria-hidden="true"><img src="assets/ghosts/lice-floorboard.webp?v=e5875e34b4" alt=""><img src="assets/ghosts/lice-floorboard.webp?v=e5875e34b4" alt=""></div>
         <p id="voucher-place" class="font-semibold"></p>
         <p id="voucher-reward" class="text-2xl font-bold leading-tight mt-1"></p>
         <p id="voucher-code" class="voucher-code"></p>
-        <div class="ticket-cut" aria-hidden="true"></div>
+        <svg class="ticket-crack" viewBox="0 0 340 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 15 26 12 41 20 70 9 88 18 121 13 139 23 166 10 190 19 214 12 238 22 262 11 291 18 312 12 340 16 340 19 313 18 290 25 263 19 239 31 213 20 189 28 167 19 140 32 120 21 87 26 71 17 42 27 25 18 0 18Z"/><path class="vein" d="M70 10 62 1M139 31 147 34M214 12 221 2M262 18 270 30M41 26 35 34"/></svg>
         <p id="voucher-timer-label" class="text-sm"></p>
         <p id="voucher-timer" class="text-4xl font-bold tabular-nums" role="timer"></p>
         <div class="timer-track"><i id="voucher-bar"></i></div>
-      </div>
+      </div></div>
       <button id="btn-redeem" class="btn-main mt-6"><span>Konobar: drži 2 sekunde za poništavanje</span></button>
       <button id="btn-certificate" class="btn-ghost mt-3">Potvrda o vraćenom minutu</button>
       <button id="btn-back-map" class="btn-ghost mt-3">Nazad na mapu</button>
@@ -191,17 +197,18 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="js/config.js?v=183b2e7c2f"></script>
-  <script src="js/audio.js?v=64df77f112"></script>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+  <script src="js/config.js?v=6651fbf2dd"></script>
+  <script src="js/audio.js?v=8c816e5342"></script>
   <script src="js/map.js?v=bc35beccd1"></script>
-  <script src="js/human.js?v=3d9b1a5aef"></script>
-  <script src="js/spectre.js?v=5b3ff77589"></script>
-  <script src="js/motion.js?v=580b18cd8b"></script>
-  <script src="js/ar.js?v=7de548091c"></script>
-  <script src="js/ghost.js?v=d4b84163ce"></script>
+  <script src="js/human.js?v=d558fda027"></script>
+  <script src="js/spectre.js?v=1e08b48569"></script>
+  <script src="js/motion.js?v=8c98969e09"></script>
+  <!-- isključeno, vidi README: <script src="js/photo.js"></script> -->
+  <script src="js/ar.js?v=d64e3ceeb7"></script>
+  <script src="js/ghost.js?v=3238c925e6"></script>
   <script src="js/voucher.js?v=7d10ce2d12"></script>
   <script src="js/certificate.js?v=b04f342ecf"></script>
-  <script src="js/app.js?v=c2b2f6274d"></script>
+  <script src="js/app.js?v=518ab292a5"></script>
 </body>
 </html>

@@ -24,7 +24,11 @@ const Ghost = (() => {
   function prologue(p, stations, onAccepted) {
     introduce(p);
     stations = stations.filter(s => !s.guide && !s.finale);   // vodič je već tu, a Baba Škripa se samo čuje
-    speak(p.intro, () => { AR.summon(stations); Sound.found(); roll(0); });
+    const { freeze } = p, rest = () => { AR.summon(stations); Sound.found(); roll(0); };
+    const tell = lines => speak(lines, rest);
+    if (freeze) speak([...p.intro.slice(0, freeze.after), freeze.text], () => stopTime(freeze, () => tell([freeze.done, ...p.intro.slice(freeze.after)])), freeze.button);
+    else tell(p.intro);
+
 
     function roll(i) {
       if (i === stations.length) {
@@ -44,6 +48,27 @@ const Ghost = (() => {
     }
   }
 
+  /* ---------- Scena bez dijaloga: panel se skloni, ostane jedan natpis ---------- */
+  let timers = [], curtain = null;
+  const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+  function stage(text) {
+    curtain?.remove(); curtain = document.createElement('p'); curtain.className = 'curtain'; curtain.textContent = text; curtain.setAttribute('role', 'status');
+    $('screen-scan').append(curtain); $('ghost-sheet').classList.add('away');
+  }
+  function unstage() { curtain?.remove(); curtain = null; $('ghost-sheet').classList.remove('away'); }
+  function cut() { timers.forEach(clearTimeout); timers = []; unstage(); AR.freeze(false); }
+
+  /* Teodor klikne sat i vreme stane: sve stoji osim duha */
+  function stopTime(p, next) {
+    stage('');
+    [0, 500, 1000].forEach((ms, i) => later(ms, () => { Sound.tick(i % 2 === 0); navigator.vibrate?.(15); }));
+    later(1700, () => { Sound.tick(true, true); navigator.vibrate?.(180); AR.freeze(true); stage(p.caption); });
+    const end = 1700 + p.seconds * 1000;
+    later(end, () => { AR.freeze(false); curtain.textContent = ''; Sound.right(); });
+    for (let i = 0; i < 6; i++) later(end + i * 90, () => Sound.tick(i % 2 === 0));   // kazaljke jure da stignu
+    later(end + 900, () => { unstage(); next(); });
+  }
+
   /* Prikaži duha, pusti replike, pa zadatke redom. onSolved se zove kad je stanica rešena. */
   function meet(station, onSolved) {
     introduce(station);
@@ -53,7 +78,9 @@ const Ghost = (() => {
   function run(steps, done, i = 0) {
     stopActs();
     const s = steps[i];
-    s ? ACTS[s.type](s, () => run(steps, done, i + 1)) : done();
+    if (!s) return done();
+    const next = () => run(steps, done, i + 1);
+    s.enabled === false ? next() : ACTS[s.type](s, next);
   }
 
   /* Dodatak usput: isti dijalog, ali preko mape i bez kamere */
@@ -259,6 +286,14 @@ const Ghost = (() => {
 
   function guest(p, next) { AR.guest(p); introduce(p); Sound.found(); speak(p.lines, next); }
 
+  /* Fotografija ekipe: js/photo.js. Slikanje uvek može da se preskoči. */
+  function photo(p, next) {
+    const lines = App.crew ? [`Ekipa: ${App.crew}`, ...p.card.lines] : p.card.lines;
+    p = { ...p, card: { ...p.card, lines } };
+    speak([p.text], () => Photo.open(p, ok => speak(ok ? p.done : [p.skipped], next)), p.button);
+    Photo.prepare().catch(() => {});
+  }
+
   function anecdote(p, next) {
     if (p.lines.length) return speak(p.lines, next);
     App.testing ? speak(['[Test: ovde će Baba Škripa ispričati anegdotu iz puba. Upisuje se u config.js, kod reči ANEGDOTA.]'], next) : next();
@@ -266,8 +301,20 @@ const Ghost = (() => {
 
   /* Pod se otvori, izađu svi duhovi sa rute i nazdrave */
   function party(p, next) {
-    AR.party(CONFIG.stations.filter(s => !s.finale)); Sound.creak(); Sound.win();
-    speak([p.text], () => { Sound.clink(); navigator.vibrate?.([40, 60, 40]); speak([p.cheers], next, 'Preuzmi vaučer'); }, 'Nazdravi');
+    const ghosts = CONFIG.stations.filter(s => !s.finale), name = App.crew, toast = (name ? p.named : p.nameless).replace('{ime}', name);
+    speak([p.warning], () => {
+      stage(p.look); Sound.creak(); later(150, () => Sound.rumble()); navigator.vibrate?.([30, 120, 40, 100, 60, 300, 400]);
+      later(1200, () => $('ar-stage').classList.add('quake')); later(2000, () => $('ar-stage').classList.remove('quake'));
+      AR.party(ghosts, i => { Sound.tone([262, 330, 392, 494, 523][i % 5], 0, 0.9, 'triangle', 0.18); navigator.vibrate?.(25); if (!i) curtain && (curtain.textContent = p.rise); });
+      later(2300 + ghosts.length * 550 + 1100, () => {
+        unstage(); Sound.win();
+        speak([p.text], () => {
+          Sound.clink(); navigator.vibrate?.([40, 60, 40]);
+          speak([toast, p.cheers], next, 'Preuzmi vaučer');
+          later(500, () => Sound.whisper(toast, { rate: 0.85, pitch: 0.7 }));   // bez srpskog glasa ostaje titl
+        }, 'Nazdravi');
+      });
+    }, p.open);
   }
 
   /* ---------- EVP diktafon ---------- */
@@ -299,8 +346,8 @@ const Ghost = (() => {
     tune();
   }
 
-  const ACTS = { talk, choose, code, evp: code, level, guest, applause, still, anecdote, party };
+  const ACTS = { talk, choose, code, evp: code, level, guest, applause, still, anecdote, party, photo };
 
-  function dismiss() { stopActs(); Sound.silence(); $('ghost-sheet').classList.add('hidden'); $('ghost-body').innerHTML = ''; $('screen-scan').append($('ghost-sheet')); }
+  function dismiss() { stopActs(); cut(); $('ar-stage').classList.remove('quake'); if (typeof Photo !== 'undefined') Photo.close(); Sound.silence(); $('ghost-sheet').classList.add('hidden'); $('ghost-body').innerHTML = ''; $('screen-scan').append($('ghost-sheet')); }
   return { meet, prologue, visit, note, portrait, dismiss };
 })();

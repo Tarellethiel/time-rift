@@ -43,6 +43,7 @@ const Motion = (() => {
     /* Vraća novi ugao kad ima dovoljno dokaza, inače null */
     return function measure(v, q, now, shape) {
       if (!v || v.readyState < 2 || !v.videoWidth) return null;
+      if (v.paused) { before = null; rows = []; slid = 0; return null; } // slika je zaleđena, nema šta da se meri
       if (at) yaw += 2 * at.clone().invert().multiply(q).y;
       at = q.clone(); turns.push([now, yaw]); if (turns.length > 900) turns.shift();
       if (now - last < 66) return null;

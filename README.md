@@ -19,6 +19,7 @@ time-rift/
 │   ├── human.js            učitavanje ljudske figure i providni materijal
 │   ├── spectre.js          ko šta nosi i drži, oči, izmaglica
 │   ├── motion.js           duh ostaje na mestu; da li telefon miruje i kuda gleda
+│   ├── photo.js            fotografija iz 1895. kod Perice, sa duhom iza ekipe
 │   ├── ghost.js            dijalozi i zadaci (izbor, šifra, diktafon, mirovanje, zdravica)
 │   ├── audio.js            šum, efekti, šapat (Web Speech API)
 │   ├── voucher.js          kod od 6 cifara i tajmer
@@ -71,16 +72,16 @@ Igrači ga igraju u Škripi, ali radi bilo gde. Sajdžija Teodor poziva u avantu
 u kameri, pa na mapi svaki odleti na svoju stanicu. Tekstovi su u `config.js`: deo `prologue` i `prologueLine` kod stanica.
 Ponavljanje: Test Mode, pa **Prolog na mojoj GPS lokaciji** (briše napredak i vaučer na tom telefonu).
 
-## Ruta i rešenja
+## Ruta
 
-| # | Stanica | Duh | Zadatak | Rešenje |
-|---|---|---|---|---|
-| 1 | Srpsko narodno pozorište | Majstor Ignjat i Leposava Uzdah | boja mermera, slova natpisa, izvinjenje, aplauz | bela, 22, „U ime svih poslastičara“ |
-| 2 | Katolička porta | Majstor Kalman | uspravi telefon ka tornju, prebroj satove | 4 |
-| 3 | Dunavska, kod ulaza u park | Sajdžija Teodor | najsmireniji odgovori | drugi, treći, pa „Reka“ |
-| 4 | Vladičanski dvor | Šegrt Toša | stih na diktafonu (98,4 MHz) | 31 (tri luka, jedan balkon) |
-| 5 | Trg slobode | Kapetan Perica | lukovi trema na Gradskoj kući | 5 |
-| 6 | Škripa Pub | Baba Škripa | 10 sekundi mirno, pa zdravica i vaučer | |
+| # | Stanica | Duh | Zadatak |
+|---|---|---|---|
+| 1 | Srpsko narodno pozorište | Majstor Ignjat i Leposava Uzdah | boja mermera, slova natpisa, izvinjenje, aplauz |
+| 2 | Katolička porta | Majstor Kalman | uspravi telefon ka tornju, prebroj satove |
+| 3 | Dunavska, kod ulaza u park | Sajdžija Teodor | najsmireniji odgovori |
+| 4 | Vladičanski dvor | Šegrt Toša | stih na diktafonu (98,4 MHz) |
+| 5 | Trg slobode | Kapetan Perica | lukovi trema na Gradskoj kući |
+| 6 | Škripa Pub | Baba Škripa | 10 sekundi mirno, pa zdravica i vaučer |
 
 Ruta je krug: kreće i završava se u Škripi, gde igrači dobiju link i odigraju prolog. Vazdušnom linijom ima oko 1,5 km, a peške računaj oko 2 km.
 
@@ -102,8 +103,15 @@ Dodaci su u `config.js`, deo `extras`. Nijedan ne može da zaustavi igru, a gasi
 
 **Golub doušnik** je pomoć kod zagonetki (dugme `?` ili „Pitaj goluba“). Nikad ne laže: prvi put kaže uvrnuto (`pigeon`), drugi put jasno (`hint`).
 **Net ili AI**: kad se detalj ne vidi (mrak, sneg, skele), dugme ispod zagonetke otvara drugo pitanje, čiji odgovor se nađe pretragom. Važi isto kao rešena zagonetka.
-Rešenja: Dvor 1833, Porta 330, Trg 21000, Pozorište 1861. U `config.js` je to polje `web`.
+U `config.js` je to polje `web`.
 Tekstove menjaš u `config.js`. Kad promeniš zagonetku, proveri da su oba saveta i dalje tačna.
+
+## Fotografija iz 1895.
+
+**Isključeno, ideja za kasnije.** Uključuje se sa `enabled: true` kod koraka `photo` u `config.js` i vraćanjem reda `js/photo.js` u `index.html`.
+Na Trgu slobode Perica slika ekipu za ličnu kartu. Slika se razvije, pa se posle nekoliko sekundi iza ekipe pojavi Baba Škripa, koju će sresti tek na kraju. Tekstovi su u `config.js`, korak `photo`.
+Slika se obrađuje u telefonu, nigde se ne šalje i ne pamti se kad se igra zatvori. Igrač je sam sačuva ili podeli, a slikanje može da preskoči.
+Siluete ljudi nalazi MediaPipe Selfie Segmentation (Apache 2.0, oko 2 MB sa interneta, tek na toj stanici). Ako se ne učita, duh se vidi kao dvostruka ekspozicija u uglu.
 
 ## Kako igrač nalazi duha
 
@@ -161,3 +169,11 @@ Poslednja stanica je Škripa Pub, Jevrejska 1. Drugi lokal menjaš u istom fajlu
 - Nijedan lik se ne pravi po stvarnoj osobi, poznatoj ličnosti, političaru ili verskoj ličnosti.
 - Bez stvarnih političkih događaja, ratova i sporova, ni kao aluzija.
 - Humor je vedar i apsurdan, i drži se arhitekture, lokalnog folklora i putovanja kroz vreme.
+
+## Proba bez hodanja
+
+Uključi **Test Mode** na mapi. Otvori se spisak svih tačaka, a dugme **Stigla sam ovde** otvara tačku isto kao kad stvarno stigneš. Vaučer iz probe nosi oznaku TEST.
+
+## Zaštita
+
+Tuđe biblioteke imaju otisak (`integrity`). Ako se fajl na njihovom serveru promeni, pregledač ga ne pokreće. Kad menjaš verziju, promeni i otisak.
