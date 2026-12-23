@@ -133,6 +133,7 @@ const App = (() => {
     if (!s || !state.prologue || visiting) return;
     const d = pos && GameMap.distance(pos, s), minutes = d && Math.ceil(d / CONFIG.walking.metersPerMinute);
     const lure = pending().find(e => e.lat && e.after === state.solved)?.lure;
+    Human.load(s.ghost.portrait).catch(() => {}); // duh se preuzme dok se hoda, da čeka spreman
     visiting = true; $('btn-extra').classList.add('hidden');
     Ghost.note('Sledeće: ' + s.name, !minutes ? 'Hodaj polako' : minutes > 40 ? 'Daleko je, prvo stigni do centra' : `Oko ${minutes} min polako`, PIGEON,
       [s.walk, `Telefon u džep. Izvadi ga kad stigneš do ${s.landmark}.`, ...(lure ? [lure] : [])], 'Telefon ide u džep', () => { visiting = false; render(); });
