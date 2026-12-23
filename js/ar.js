@@ -203,8 +203,9 @@ const AR = (() => {
       <a-entity id="anchor"><a-entity id="hero" position="0 -1.4 -${station.distance}" visible="false">
         <a-entity id="shape" animation="property:scale; from:0.55 0.01 0.55; to:0.9 0.9 0.9; dur:1400; easing:easeOutCubic; startEvents:arrive">${object(station)}</a-entity></a-entity></a-entity></a-scene>`, station);
     if (id !== session) return;
+    host = station.ghost.name;
     // Što je duh bliže postavljen, to mu treba prići bliže, da uvek ostane malo šetnje
-    s.addEventListener('ghost-placed', e => { if (!talking) talk = Math.max(1.4, Math.min(2.4, e.detail.distance * 0.6)); onPlaced?.(); });
+    s.addEventListener('ghost-placed', e => { if (!talking) talk = Math.max(s.is('ar-mode') ? 1.4 : 1.6, Math.min(2.4, e.detail.distance * 0.6)); onPlaced?.(); });
     s.addEventListener('ghost-runaway', () => {
       if (faulty) return;
       faulty = true; xrReady = false; why = 'Ovaj telefon u AR-u pogrešno meri hodanje.';
@@ -307,64 +308,82 @@ const AR = (() => {
   /* Izgled duha je u js/spectre.js */
   const figure = st => `<a-entity spectre="color:${st.color}; look:${st.ghost.portrait}"></a-entity>`;
 
-  /* ---------- Prolog: duhovi oko igrača ---------- */
-  // Mesto gosta u odnosu na domaćina: [levo-desno prema daljini, koliko iznad poda, koliko iza domaćina]
-  const SPOTS = [[-0.27, 0, 0.5], [-0.2, 0.6, 1.3], [0.2, 0.6, 1.3], [0.27, 0, 0.5], [0, 1.1, 1.8]], EXITS = ['-9 4 -14', '-4 11 -16', '4 11 -16', '9 4 -14', '0 13 -16'];
-  const SIZE = 0.6;
+  /* ---------- Više duhova u razgovoru ----------
+     Svi stoje na istom podu i u istoj razmeri. Ko govori, izađe napred na sredinu, a ostali su iza njega.
+     Mesto: [levo-desno prema daljini, koliko iza onoga ko govori] */
+  const FRONT = [0, 0], BACK = [[-0.25, 0.7], [0.25, 0.7], [-0.125, 1.6], [0.125, 1.6], [0, 2.6]];
+  const EXITS = ['-9 4 -14', '-4 11 -16', '4 11 -16', '9 4 -14', '0 13 -16'], SIZE = 0.9;
   const ground = () => walker()?.get('#hero').position.y ?? -1.4;
-  const place = ([x, y, back], sink = 0) => { const d = talkAt + back; return `${(x * d).toFixed(2)} ${(ground() + y - sink).toFixed(2)} -${d.toFixed(2)}`; };
-  let guests = [];
-  function join(st, position) {
-    const el = document.createElement('a-entity');
-    el.setAttribute('position', position); el.setAttribute('scale', '0.01 0.01 0.01');
+  let guests = [], host = '';
+  const spot = ([x, back]) => { const d = Math.max(talkAt, 1.9) + back; return { x: x * d, z: -d, turn: Math.atan(-x) * 180 / Math.PI }; };
+  const xyz = ({ x, z }, y) => `${x.toFixed(2)} ${y.toFixed(2)} ${z.toFixed(2)}`;
+
+  function join(st, sink = 0) {
+    const el = document.createElement('a-entity'), at = spot(BACK[guests.length % BACK.length]);
+    el.dataset.name = st.ghost.name;
+    el.setAttribute('position', xyz(at, ground() - sink)); el.setAttribute('scale', '0.01 0.01 0.01');
     el.innerHTML = figure(st);
-    scene.querySelector('#anchor').append(el);
+    scene.querySelector('#anchor').append(el); guests.push(el);
     return el;
-  }
-  function summon(stations) {
-    if (!scene) return;
-    if (walker()) talkAt = walker().rebase();
-    guests = stations.map((st, i) => join(st, place(SPOTS[i % SPOTS.length])));
-    focus(-1);
   }
   const grow = (el, to, delay = 0) => el.setAttribute('animation__size', { property: 'scale', to: `${to} ${to} ${to}`, dur: 900, delay, easing: 'easeOutBack' });
 
+  /* Ko govori, staje napred. Nepoznato ime (npr. golub) ne menja raspored. */
+  function speaker(name, dur = 700) {
+    if (!scene || !guests.length) return;
+    const cast = [null, ...guests], who = name === host ? 0 : cast.findIndex(el => el?.dataset.name === name);
+    if (who < 0) return;
+    let next = 0;
+    cast.forEach((el, i) => {
+      const at = spot(guests.length === 1 ? pairSpot(i, who) : i === who ? FRONT : BACK[next++ % BACK.length]);
+      stepTo(el, at, dur);
+    });
+  }
+  // Dvoje stoje jedno pored drugog: domaćin levo, gost desno, a ko govori je korak bliže
+  const pairSpot = (i, who) => [i ? 0.16 : -0.16, i === who ? 0 : 0.4];
+  function stepTo(el, at, dur) {
+    const ease = { dur, easing: 'easeInOutSine' };
+    if (el) { el.setAttribute('animation__move', { property: 'position', to: xyz(at, ground()), ...ease }); el.setAttribute('animation__turn', { property: 'rotation', to: `0 ${at.turn.toFixed(1)} 0`, ...ease }); return; }
+    // Domaćin je vezan za #hero, pa se pomera samo njegova figura
+    const shape = scene.querySelector('#shape'), back = -scene.querySelector('#hero').object3D.position.z;
+    shape.setAttribute('animation__move', { property: 'position', to: xyz({ x: at.x, z: at.z + back }, 0), ...ease });
+    shape.setAttribute('animation__turn', { property: 'rotation', to: `0 ${at.turn.toFixed(1)} 0`, ...ease });
+  }
+
+  /* Prolog: duhovi se okupe iza vodiča */
+  function summon(stations) {
+    if (!scene) return;
+    if (walker()) talkAt = walker().rebase();
+    stations.forEach((st, i) => grow(join(st), SIZE, i * 200));
+    speaker(host);
+  }
   /* Još jedan duh ulazi u razgovor i staje uz domaćina */
   function guest(st) {
     if (!scene) return;
     if (walker()) talkAt = walker().rebase();
-    const el = join(st, place([0.2, 0, -0.35]));
-    guests.push(el); grow(el, 0.85);
+    grow(join(st), SIZE); speaker(st.ghost.name);
   }
 
   /* Finale: pod se otvori, a svi duhovi izađu iz njega i podignu čaše */
-  const CIRCLE = [[-0.27, 0, 0.5], [0.27, 0, 0.5], [-0.22, 0.65, 1.3], [0.22, 0.65, 1.3], [0, 1.1, 1.8]];
   function party(stations) {
     if (!scene) return;
     if (walker()) talkAt = walker().rebase();
     const rift = document.createElement('a-entity');
-    rift.setAttribute('position', place([0, -0.03, 0.5])); rift.setAttribute('scale', '0.01 1 0.01');
+    rift.setAttribute('position', xyz(spot([0, 0.9]), ground() - 0.03)); rift.setAttribute('scale', '0.01 1 0.01');
     rift.innerHTML = `<a-circle radius="1.4" rotation="-90 0 0" material="shader:flat; color:#ffd166; transparent:true; opacity:0.22"></a-circle>
       <a-ring radius-inner="1.34" radius-outer="1.4" segments-theta="64" rotation="-90 0 0" material="shader:flat; color:#ffd166"></a-ring>
       <a-entity position="0 1.4 0" rift-particles="color:#ffd166; burst:true"></a-entity>`;
     rift.setAttribute('animation', { property: 'scale', to: '1 1 1', dur: 1400, easing: 'easeOutCubic' });
     scene.querySelector('#anchor').append(rift);
-    stations.forEach((st, i) => {
-      const spot = CIRCLE[i % CIRCLE.length], el = join(st, place(spot, 2));
-      grow(el, SIZE, 500 + i * 250);
-      el.setAttribute('animation__rise', { property: 'position', to: place(spot), dur: 1600, delay: 500 + i * 250, easing: 'easeOutCubic' });
-      guests.push(el);
-    });
+    stations.forEach((st, i) => grow(join(st, 2), SIZE, 400 + i * 200));
+    speaker(host, 1900);
     const glasses = document.createElement('a-entity'), near = talkAt * 0.6;
-    glasses.setAttribute('position', `0 ${(-0.05 * near).toFixed(2)} -${near.toFixed(2)}`); glasses.setAttribute('scale', [1, 1, 1].map(() => (near * 0.07).toFixed(3)).join(' '));
+    glasses.setAttribute('position', `0 ${(0.27 * near).toFixed(2)} -${near.toFixed(2)}`); glasses.setAttribute('scale', [1, 1, 1].map(() => (near * 0.07).toFixed(3)).join(' '));
     glasses.innerHTML = toast('#8fbfd4', '#d9a85e');
     scene.querySelector('#anchor').append(glasses);
   }
-  /* Duh koji govori se približi; -1 = niko posebno */
-  function focus(index) {
-    guests.forEach((el, i) => el.setAttribute('animation__size', { property: 'scale', to: i === index ? '0.85 0.85 0.85' : `${SIZE} ${SIZE} ${SIZE}`, dur: 450, easing: 'easeOutBack' }));
-  }
   function scatter() {
+    guests.forEach(el => el.removeAttribute('animation__move'));
     guests.forEach((el, i) => el.setAttribute('animation__leave', { property: 'position', to: EXITS[i % EXITS.length], dur: 1500, delay: i * 220, easing: 'easeInCubic' }));
   }
 
@@ -411,5 +430,5 @@ const AR = (() => {
     });
   }
 
-  return { open, report, get faulty() { return faulty; }, detect, tryXR, retry, revive, get why() { return why; }, get tracking() { return !!scene?.is('ar-mode'); }, appear, call, converse, aim, drop, recenter, get xrReady() { return xrReady; }, summon, focus, scatter, guest, party, close, preload };
+  return { open, report, get faulty() { return faulty; }, detect, tryXR, retry, revive, get why() { return why; }, get tracking() { return !!scene?.is('ar-mode'); }, appear, call, converse, aim, drop, recenter, get xrReady() { return xrReady; }, summon, speaker, scatter, guest, party, close, preload };
 })();

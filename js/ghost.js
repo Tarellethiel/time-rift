@@ -1,31 +1,14 @@
 /* Dijalog sa duhom i zagonetke. */
 const Ghost = (() => {
   const $ = id => document.getElementById(id);
-  // Portret: isti veo i oči kao 3D duh, plus rekvizit lika
-  const PROPS = {
-    watchmaker: '<circle cx="47" cy="49" r="8" fill="#0d1a1d"/><path d="M47 43v6h3"/><circle cx="35.2" cy="26" r="4.6"/>',
-    printer: '<path d="M18 17l14-12 14 12z" fill="#0d1a1d"/><circle cx="28.4" cy="26" r="4"/><circle cx="35.8" cy="26" r="4"/>',
-    tilemaker: '<path d="M22 20h20"/><circle cx="35.2" cy="26" r="4.8"/><path d="M48 40l6 3.5v7L48 54l-6-3.5v-7z" fill="#0d1a1d"/>',
-    postman: '<path d="M21 17c0-7 4-10 11-10s11 3 11 10z" fill="#0d1a1d"/><path d="M19 18h26"/><circle cx="35.2" cy="26" r="4.4"/>',
-    engineer: '<path d="M21 17h22"/><rect x="22.5" y="12" width="8.5" height="8" rx="3" fill="#0d1a1d"/><rect x="33" y="12" width="8.5" height="8" rx="3" fill="#0d1a1d"/>',
-    inspector: '<path d="M20 18l3-9h18l3 9z" fill="#0d1a1d"/><path d="M16 18h32"/><rect x="41" y="41" width="13" height="16" rx="1.5" fill="#0d1a1d"/><path d="M44 46h7M44 50h7M44 54h4"/>',
-    diva: '<path d="M22 34c-5 0-7-4-5-7-4-2-3-8 1-9 0-5 5-8 9-6 3-4 8-4 11 0 4-2 9 1 9 6 4 1 5 7 1 9 2 3 0 7-5 7"/><path d="M29.5 32.5h5" stroke="#ff5c8a"/>',
-    floorboard: '<path d="M21 34c-3-14 2-24 11-24s14 10 11 24"/><path d="M28 40l4-2 4 2"/><path d="M8 56h48M8 61h48M26 56v5M44 56v5"/>'
-  };
   // Likovi koji nisu ljudi imaju ceo svoj crtež
   const WHOLE = {
     pigeon: '<path d="M10 44c6 2 10-2 13-8 3-7 6-10 10-11-1-7 3-12 9-12 5 0 8 3 9 7l6 3-6 3c0 10-3 22-16 26-9 3-19 0-25-8z" fill="#1c4a63"/><path d="M24 40c6 3 12 1 16-5M32 53l-1 7M39 51l1 8"/><circle cx="44" cy="20" r="2.4" fill="#fff" stroke="none"/>',
     sign: '<circle cx="32" cy="32" r="25" fill="#0d1a1d"/><circle cx="32" cy="32" r="2.5" fill="currentColor"/><path d="M32 11v5M32 48v5M11 32h5M48 32h5M42.5 13.8l-2 3.5M21.5 13.8l2 3.5M42.5 50.2l-2-3.5M21.5 50.2l2-3.5M50.2 21.5l-3.5 2M13.8 21.5l3.5 2M50.2 42.5l-3.5-2M13.8 42.5l3.5-2"/>'
   };
-  const portrait = who => WHOLE[who.ghost.portrait] ? `<svg viewBox="0 0 64 64" fill="none" style="color:${who.color}"><g stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${WHOLE[who.ghost.portrait]}</g></svg>`
-    : body(who);
-  const body = who => `<svg viewBox="0 0 64 64" fill="none" style="color:${who.color}">
-    <path d="M32 12c-9 0-12 8-13 17-1 11-6 18-10 28 5-2 7 3 11 1 4-2 6 3 12 2 6 1 8-4 12-2 4 2 6-3 11-1-4-10-9-17-10-28-1-9-4-17-13-17z" fill="#1c4a63" stroke="#c4ecff" stroke-width="1.5" stroke-linejoin="round"/>
-    <path d="M23 34c-1 9-4 14-6 20M41 34c1 9 4 14 6 20M32 42v14" stroke="#c4ecff" stroke-opacity=".45"/>
-    <ellipse cx="32" cy="27" rx="7.5" ry="9.5" fill="#061722"/>
-    <g fill="#4fd8ff" fill-opacity=".45"><circle cx="28.8" cy="26" r="3.2"/><circle cx="35.2" cy="26" r="3.2"/></g>
-    <g fill="#fff"><circle cx="28.8" cy="26" r="1.4"/><circle cx="35.2" cy="26" r="1.4"/></g>
-    <g stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${PROPS[who.ghost.portrait] || ''}</g></svg>`;
+  // Ljudi imaju sličicu svog 3D lika
+  const portrait = ({ color, ghost }) => WHOLE[ghost.portrait] ? `<svg viewBox="0 0 64 64" fill="none" style="color:${color}"><g stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${WHOLE[ghost.portrait]}</g></svg>`
+    : `<img src="assets/ghosts/lice-${ghost.portrait}.webp" alt="" width="144" height="144" style="border-color:${color}">`;
 
   /* Ko trenutno govori: ime, uloga, portret, boja */
   function introduce(who) {
@@ -34,6 +17,7 @@ const Ghost = (() => {
     $('ghost-portrait').innerHTML = portrait(who);
     document.documentElement.style.setProperty('--accent', who.color);
     $('ghost-sheet').classList.remove('hidden');
+    AR.speaker(who.ghost.name);
   }
 
   /* Prolog: vodič zove igrača, duhovi se pojave, pa se raziđu. */
@@ -44,10 +28,10 @@ const Ghost = (() => {
 
     function roll(i) {
       if (i === stations.length) {
-        AR.focus(-1); introduce(p); Sound.creak(); navigator.vibrate?.([40, 50, 90]);
+        introduce(p); Sound.creak(); navigator.vibrate?.([40, 50, 90]);
         return speak([p.creak, p.order], () => { AR.scatter(); Sound.right(); invite(); });
       }
-      AR.focus(i); introduce(stations[i]);
+      introduce(stations[i]);
       speak([stations[i].prologueLine], () => roll(i + 1));
     }
     function invite() {
@@ -273,7 +257,7 @@ const Ghost = (() => {
     };
   }
 
-  function guest(p, next) { introduce(p); AR.guest(p); Sound.found(); speak(p.lines, next); }
+  function guest(p, next) { AR.guest(p); introduce(p); Sound.found(); speak(p.lines, next); }
 
   function anecdote(p, next) {
     if (p.lines.length) return speak(p.lines, next);

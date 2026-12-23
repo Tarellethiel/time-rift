@@ -40,7 +40,7 @@ const Human = (() => {
   function load(name) {
     return cache[name] ||= Promise.all([
       fetch(`assets/ghosts/${name}.bin?v=2b7750fff8`).then(r => { if (!r.ok) throw new Error(`${name}: ${r.status}`); return r.arrayBuffer(); }).then(parse),
-      image(`assets/ghosts/${name}.webp?v=1a17826d6e`)
+      image(`assets/ghosts/${name}.webp?v=2cf261cf9d`)
     ]).catch(e => { delete cache[name]; throw e; });
   }
 
