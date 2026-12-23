@@ -88,7 +88,7 @@ const App = (() => {
     radar.style.setProperty('--bx', Math.sin(angle) * r + 'px');
     radar.style.setProperty('--by', -Math.cos(angle) * r + 'px');
     $('target-distance').textContent = meters(d);
-    const status = here ? 'Tu si. Otvori skener.' : `Telefon u džep. Izvadi ga kad vidiš ${s.landmark}.`;
+    const status = here ? 'Tu si. Otvori skener.' : `Telefon u džep. Izvadi ga kad stigneš do ${s.landmark}.`;
     if ($('target-status').textContent !== status) $('target-status').textContent = status;
     button.disabled = !here;
     if (here && !arrived && !walking) { Sound.found(); navigator.vibrate?.([80, 60, 160]); }
@@ -135,7 +135,7 @@ const App = (() => {
     const lure = pending().find(e => e.lat && e.after === state.solved)?.lure;
     visiting = true; $('btn-extra').classList.add('hidden');
     Ghost.note('Sledeće: ' + s.name, !minutes ? 'Hodaj polako' : minutes > 40 ? 'Daleko je, prvo stigni do centra' : `Oko ${minutes} min polako`, PIGEON,
-      [s.walk, `Telefon u džep. Izvadi ga kad vidiš ${s.landmark}.`, ...(lure ? [lure] : [])], 'Telefon ide u džep', () => { visiting = false; render(); });
+      [s.walk, `Telefon u džep. Izvadi ga kad stigneš do ${s.landmark}.`, ...(lure ? [lure] : [])], 'Telefon ide u džep', () => { visiting = false; render(); });
   }
   const PIGEON = { color: '#c4ecff', ghost: { portrait: 'pigeon' } };
 
