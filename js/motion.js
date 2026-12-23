@@ -90,13 +90,16 @@ const Motion = (() => {
         this.goal = new THREE.Vector3(); this.placed = false; this.side = ''; this.last = 0; this.xrFrames = 0; this.floor = null; this.spot = null; this.aiming = false; this.p = new THREE.Vector3();
         this.ring = null;
         const scene = this.el.sceneEl;
-        const reset = () => { this.placed = false; this.pending = false; this.lostFor = 0; info.lost = false; this.pinTry = null; const hero = this.get('#hero'); if (hero) hero.visible = false; this.xrFrames = 0; this.floor = null; this.spot = null; this.hits = null; this.pin = null; this.pinAt = null; this.wantPin = false; this.held = 0; this.waited = 0; this.goal.set(0, 0, 0); this.el.object3D.position.set(0, 0, 0); this.el.object3D.quaternion.identity(); };
+        const reset = () => { this.placed = false; this.pending = false; this.lostFor = 0; info.lost = false; this.pinTry = null; const hero = this.get('#hero'); if (hero) hero.visible = false; this.xrFrames = 0; this.floor = null; this.spot = null; this.hits = null; this.points = null; this.pin = null; this.pinAt = null; this.wantPin = false; this.held = 0; this.waited = 0; this.goal.set(0, 0, 0); this.el.object3D.position.set(0, 0, 0); this.el.object3D.quaternion.identity(); };
         scene.addEventListener('enter-vr', () => { reset(); this.watchSurfaces(scene.xrSession); }); scene.addEventListener('exit-vr', reset);
       },
       /* ARCore: šta je tačno na sredini ekrana (pod, sto, zid) */
       async watchSurfaces(session) {
-        try { this.hits = await session.requestHitTestSource({ space: await session.requestReferenceSpace('viewer') }); }
-        catch (e) { console.warn('Prepoznavanje poda nije dostupno:', e); }
+        try {
+          const space = await session.requestReferenceSpace('viewer');
+          this.hits = await session.requestHitTestSource({ space });
+          this.points = await session.requestHitTestSource({ space, entityTypes: ['point', 'plane'] }); // i nameštaj i zid koji još nisu prepoznati kao ravan
+        } catch (e) { console.warn('Prepoznavanje poda nije dostupno:', e); }
       },
       /* Tačka u koju gleda sredina ekrana: { point, level } ili null */
       surface() {
@@ -112,6 +115,12 @@ const Motion = (() => {
         this.v.set(0, 0, -1).transformDirection(scene.camera.matrixWorld);
         if (this.v.y > -0.12) return null;
         return { point: this.p.copy(this.v).multiplyScalar((-EYES - this.cam.y) / this.v.y).add(this.cam), level: true };
+      },
+      /* Koliko slobodnog prostora ima ispred igrača, do prvog zida ili nameštaja u koji gleda */
+      room() {
+        const scene = this.el.sceneEl, hit = this.points && scene.frame?.getHitTestResults(this.points)[0];
+        const at = hit?.getPose(scene.renderer.xr.getReferenceSpace())?.transform.matrix;
+        return at && this.cam.y - at[13] < 1 ? Math.hypot(at[12] - this.cam.x, at[14] - this.cam.z) : Infinity;
       },
       /* Premeštanje duha: krug na podu pokazuje gde bi stao */
       aim(on) { this.aiming = on; this.spot = null; this.circle().visible = false; },
@@ -251,8 +260,8 @@ const Motion = (() => {
         }
         if (!this.placed) { this.el.emit('ghost-place', null, true);
           if (!this.placed) { // zid ispred: duh staje bliže, ne u njega
-            const wall = seen && !seen.level ? Math.hypot(seen.point.x - this.cam.x, seen.point.z - this.cam.z) - 0.6 : Infinity;
-            this.place(Math.max(1.6, Math.min(this.data.start, xr ? 3 : 9, wall)));
+            const wall = xr ? this.room() - 0.4 : Infinity;
+            this.place(Math.max(1.5, Math.min(this.data.start, xr ? 2.4 : 9, wall)));
           }
         }
         if (this.aiming) {

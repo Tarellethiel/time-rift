@@ -290,8 +290,8 @@ const AR = (() => {
 
   /* ---------- Prolog: duhovi oko igrača ---------- */
   // Mesto gosta u odnosu na domaćina: [levo-desno prema daljini, koliko iznad poda, koliko iza domaćina]
-  const SPOTS = [[-0.23, 0, 0.9], [-0.17, 0.45, 2.3], [0.17, 0.45, 2.3], [0.23, 0, 0.9], [0, 1, 3]], EXITS = ['-9 4 -14', '-4 11 -16', '4 11 -16', '9 4 -14', '0 13 -16'];
-  const SIZE = 0.75;
+  const SPOTS = [[-0.27, 0, 0.5], [-0.2, 0.6, 1.3], [0.2, 0.6, 1.3], [0.27, 0, 0.5], [0, 1.1, 1.8]], EXITS = ['-9 4 -14', '-4 11 -16', '4 11 -16', '9 4 -14', '0 13 -16'];
+  const SIZE = 0.6;
   const ground = () => walker()?.get('#hero').position.y ?? -1.4;
   const place = ([x, y, back], sink = 0) => { const d = talkAt + back; return `${(x * d).toFixed(2)} ${(ground() + y - sink).toFixed(2)} -${d.toFixed(2)}`; };
   let guests = [];
@@ -319,7 +319,7 @@ const AR = (() => {
   }
 
   /* Finale: pod se otvori, a svi duhovi izađu iz njega i podignu čaše */
-  const CIRCLE = [[-0.23, 0.05, 0.9], [0.23, 0.05, 0.9], [-0.19, 0.6, 2.4], [0.19, 0.6, 2.4], [0, 1.25, 3.2]];
+  const CIRCLE = [[-0.27, 0, 0.5], [0.27, 0, 0.5], [-0.22, 0.65, 1.3], [0.22, 0.65, 1.3], [0, 1.1, 1.8]];
   function party(stations) {
     if (!scene) return;
     if (walker()) talkAt = walker().rebase();
@@ -343,7 +343,7 @@ const AR = (() => {
   }
   /* Duh koji govori se približi; -1 = niko posebno */
   function focus(index) {
-    guests.forEach((el, i) => el.setAttribute('animation__size', { property: 'scale', to: i === index ? '1 1 1' : `${SIZE} ${SIZE} ${SIZE}`, dur: 450, easing: 'easeOutBack' }));
+    guests.forEach((el, i) => el.setAttribute('animation__size', { property: 'scale', to: i === index ? '0.85 0.85 0.85' : `${SIZE} ${SIZE} ${SIZE}`, dur: 450, easing: 'easeOutBack' }));
   }
   function scatter() {
     guests.forEach((el, i) => el.setAttribute('animation__leave', { property: 'position', to: EXITS[i % EXITS.length], dur: 1500, delay: i * 220, easing: 'easeInCubic' }));

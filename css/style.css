@@ -11,7 +11,9 @@ button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-colo
 .screen { position: fixed; inset: 0; height: 100dvh; }
 .hidden { display: none !important; }
 .pt-safe { padding-top: max(12px, env(safe-area-inset-top)); }
-.pb-safe { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+.pb-safe { padding-bottom: max(16px, calc(env(safe-area-inset-bottom) + 12px)); }
+/* Android: sistemska dugmad (oko 48px) leže preko strane, a pregledač, naročito u AR-u, to ne javi uvek */
+.android .pb-safe { padding-bottom: max(64px, calc(env(safe-area-inset-bottom) + 12px)); }
 .text-shadow-void { text-shadow: 0 1px 6px #000, 0 0 2px #000; }
 
 /* ---------- Dugmići (min. 48px, za palac) ---------- */
