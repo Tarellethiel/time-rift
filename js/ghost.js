@@ -24,7 +24,12 @@ const Ghost = (() => {
   function prologue(p, stations, onAccepted) {
     introduce(p);
     stations = stations.filter(s => !s.guide && !s.finale);   // vodič je već tu, a Baba Škripa se samo čuje
-    const { freeze } = p, rest = () => { AR.summon(stations); Sound.found(); roll(0); };
+    const { freeze } = p, rest = () => {
+      const pace = AR.summon(stations); if (!pace) return roll(0);
+      stage(p.arrival);   // panel se skloni dok se duhovi jedan po jedan skupljaju iz magle
+      stations.forEach((_, i) => later(i * pace.gap + 250, () => { Sound.tone([98, 110, 131, 147, 165][i % 5], 0, 2.2, 'sine', 0.2); Sound.tone([392, 440, 523, 587, 659][i % 5], 0.7, 1.4, 'triangle', 0.05); navigator.vibrate?.(20); }));
+      later((stations.length - 1) * pace.gap + pace.each + 500, () => { unstage(); roll(0); });
+    };
     const tell = lines => speak(lines, rest);
     if (freeze) speak([...p.intro.slice(0, freeze.after), freeze.text], () => stopTime(freeze, () => tell([freeze.done, ...p.intro.slice(freeze.after)])), freeze.button);
     else tell(p.intro);
@@ -54,6 +59,7 @@ const Ghost = (() => {
   function stage(text) {
     curtain?.remove(); curtain = document.createElement('p'); curtain.className = 'curtain'; curtain.textContent = text; curtain.setAttribute('role', 'status');
     $('screen-scan').append(curtain); $('ghost-sheet').classList.add('away');
+    $('ghost-body').querySelectorAll('button').forEach(b => { b.disabled = true; });   // brz dvostruki dodir ne sme da pokrene scenu dvaput
   }
   function unstage() { curtain?.remove(); curtain = null; $('ghost-sheet').classList.remove('away'); }
   function cut() { timers.forEach(clearTimeout); timers = []; unstage(); AR.freeze(false); }

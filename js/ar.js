@@ -291,7 +291,7 @@ const AR = (() => {
   }
 
   function clearScene() {
-    guests = []; talking = false;
+    guests = []; deep = 0; arriving = false; talking = false;
     document.getElementById('screen-scan').classList.remove('xr');
     stage().classList.remove('haunted', 'frozen');
     if (tracker) { try { tracker.controller?.dispose(); } catch {} tracker = null; }
@@ -340,11 +340,17 @@ const AR = (() => {
     scene.querySelector('#anchor').append(el); guests.push(el);
     return el;
   }
-  const grow = (el, to, delay = 0) => el.setAttribute('animation__size', { property: 'scale', to: `${to} ${to} ${to}`, dur: 900, delay, easing: 'easeOutBack' });
+  /* Duh se polako zgusne iz magle, na svom mestu i u punoj veličini */
+  function gather(el, ms, delay = 0) {
+    el.setAttribute('scale', `${SIZE} ${SIZE} ${SIZE}`);
+    const ghost = el.querySelector('[spectre]'), start = () => ghost.components.spectre.condense(ms, delay);
+    ghost.hasLoaded ? start() : ghost.addEventListener('loaded', start, { once: true });
+  }
 
   /* Ko govori, staje napred. Nepoznato ime (npr. golub) ne menja raspored. */
   function speaker(name, dur = 700) {
     if (!scene || !guests.length) return;
+    if (arriving) { arriving = false; deep = 0; }
     const cast = [null, ...guests], who = name === host ? 0 : cast.findIndex(el => el?.dataset.name === name);
     if (who < 0) return;
     let next = 0;
@@ -365,17 +371,21 @@ const AR = (() => {
   }
 
   /* Prolog: duhovi se okupe iza vodiča */
+  let arriving = false;
+  const ARRIVAL = { each: 2800, gap: 1500 };   // koliko traje jedan dolazak i razmak između dva, u ms
   function summon(stations) {
-    if (!scene) return;
+    if (!scene) return 0;
     if (walker()) talkAt = walker().rebase();
-    stations.forEach((st, i) => grow(join(st), SIZE, i * 200));
-    speaker(host);
+    deep = 0.9;   // svi su malo dalje, da stanu u kadar dok se skupljaju; čim neko progovori, priđu
+    stations.forEach((st, i) => gather(join(st), ARRIVAL.each, i * ARRIVAL.gap));
+    speaker(host); arriving = true;
+    return ARRIVAL;
   }
   /* Još jedan duh ulazi u razgovor i staje uz domaćina */
   function guest(st) {
     if (!scene) return;
     if (walker()) talkAt = walker().rebase();
-    grow(join(st), SIZE); speaker(st.ghost.name);
+    gather(join(st), 2000); speaker(st.ghost.name);
   }
 
   /* Vreme stane: slika sa kamere se zaledi i ostane bez boje, čestice stoje, a duh se i dalje kreće.
