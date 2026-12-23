@@ -103,7 +103,7 @@ const CONFIG = {
     enabled: true,                    // false = igra kreće pravo od stanice 1
     color: '#86c5ff',
     model: null, modelScale: 1, modelPosition: '0 0 0',   // .glb vodiča iz Meshy.ai
-    distance: 4,                      // na koliko metara duh čeka igrača (kod kuće ima manje mesta)
+    distance: 3,                      // bez ARCore-a: na koliko metara duh čeka igrača. Sa ARCore-om staje gde pokažeš na pod.
     signalName: 'Nepoznat signal',
     scanHint: 'Podigni telefon. Neko stoji ispred tebe.',
     ghost: { name: 'Sajdžija Teodor', role: 'Časovničar spore propasti', portrait: 'watchmaker' },
@@ -133,7 +133,7 @@ const CONFIG = {
   walking: {
     metersPerMinute: 60,     // sa vijuganjem i gužvom, po vazdušnoj liniji
     hereRadius: 150,         // na koliko metara se javlja dugme „Ovde sam“, ako GPS greši
-    searchSeconds: 15        // posle toliko traženja duh se sam javi, odnosno sam priđe
+    searchSeconds: 15        // posle toliko traženja duh se sam javi
   },
 
   /* ---------------- STANICE ----------------
@@ -151,7 +151,7 @@ const CONFIG = {
       walk: 'Iz Škripe idi ka Pozorišnom trgu. Na prelazu gledaj semafor, ne duhove.',
       landmark: 'belu zgradu sa širokim stepenicama',
       stand: 'Stani na ravno ispred stepenica, ne na njih. Gledaj ka natpisu iznad ulaza.',
-      distance: 7,
+      distance: 4,
       model: null, modelScale: 1, modelPosition: '0 0 0',
       scanHint: 'Stani ispred pozorišta, licem ka ulazu, i potraži trag.',
       ghost: { name: 'Majstor Ignjat', role: 'Inženjer rotacione bine, vrti se od 1981.', portrait: 'engineer' },
@@ -202,7 +202,7 @@ const CONFIG = {
       walk: 'Prođi pored Gradske kuće i izađi na Trg slobode.',
       landmark: 'šareni, šiljati toranj sa satom',
       stand: 'Stani na trg ispred crkve, nekoliko koraka od vrata, da ne smetaš onima koji ulaze. Gledaj ka glavnom ulazu.',
-      distance: 7,
+      distance: 4,
       model: null, modelScale: 1, modelPosition: '0 0 0',
       scanHint: 'Stani ispred glavnog ulaza crkve i potraži trag.',
       ghost: { name: 'Majstor Kalman', role: 'Keramičar, alhemičar šarenog crepa', portrait: 'tilemaker' },
@@ -234,7 +234,7 @@ const CONFIG = {
       walk: 'Idi Zmaj Jovinom do kraja, pa skreni desno u Dunavsku. Pored crvenkastog dvora samo prođi, tamo još nije tvoj red.',
       landmark: 'ulaz u Dunavski park',
       stand: 'Stani na trotoar kod ulaza u park, sa strane, van kolovoza. Okreni se niz Dunavsku ulicu.',
-      distance: 6,                    // na koliko metara duh čeka igrača
+      distance: 4,                    // na koliko metara duh čeka igrača
       // >>> MESHY.AI MODEL: npr. 'assets/models/teodor.glb' (null = ugrađeni duh)
       model: null, modelScale: 1, modelPosition: '0 0 0',
       guide: true,                    // isti duh koji vodi prolog, pa se tamo ne pojavljuje dvaput
@@ -273,7 +273,7 @@ const CONFIG = {
       walk: 'Vrati se Dunavskom ka centru, do kraja ulice.',
       landmark: 'pesnika od bronze ispred crvenkastog dvora',
       stand: 'Stani kod spomenika, licem ka dvoru i njegovom balkonu. Ostavi mesta onima koji prolaze.',
-      distance: 7,
+      distance: 4,
       model: null, modelScale: 1, modelPosition: '0 0 0',
       scanHint: 'Stani kod spomenika, licem ka dvoru, i potraži trag.',
       ghost: { name: 'Šegrt Toša', role: 'Štamparski šegrt, nedovršen', portrait: 'printer' },
@@ -307,7 +307,7 @@ const CONFIG = {
       walk: 'Vrati se Zmaj Jovinom, sve do trga.',
       landmark: 'veliki spomenik na sredini trga',
       stand: 'Stani pored spomenika, licem ka Gradskoj kući i njenim lukovima.',
-      distance: 7,
+      distance: 4,
       model: null, modelScale: 1, modelPosition: '0 0 0',
       scanHint: 'Stani na sredinu trga, licem ka Gradskoj kući, i potraži trag.',
       ghost: { name: 'Kapetan Perica', role: 'Arhivar, zapovednik golubije pošte', portrait: 'postman' },
