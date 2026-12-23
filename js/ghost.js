@@ -8,7 +8,7 @@ const Ghost = (() => {
   };
   // Ljudi imaju sličicu svog 3D lika
   const portrait = ({ color, ghost }) => WHOLE[ghost.portrait] ? `<svg viewBox="0 0 64 64" fill="none" style="color:${color}"><g stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${WHOLE[ghost.portrait]}</g></svg>`
-    : `<img src="assets/ghosts/lice-${ghost.portrait}.webp" alt="" width="144" height="144" style="border-color:${color}">`;
+    : `<img src="assets/ghosts/lice-${ghost.portrait}.webp?v=397b39920e" alt="" width="144" height="144" style="border-color:${color}">`;
 
   /* Ko trenutno govori: ime, uloga, portret, boja */
   function introduce(who) {

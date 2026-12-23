@@ -57,8 +57,8 @@ def stamp_templates(text):
         files = sorted((REPO / m.group(1)).glob(f'{m.group(2)}*{m.group(4)}'))
         if not files:
             return m.group(0)
-        return f'`{m.group(1)}/{m.group(2)}{m.group(3)}{m.group(4)}?v={digest(b"".join(f.read_bytes() for f in files))}`'
-    return re.sub(r'`(assets/[\w/-]+)/([\w-]*)(\$\{[\w.]+\})(\.\w+)`', add, text)
+        return f'{m.group(1)}/{m.group(2)}{m.group(3)}{m.group(4)}?v={digest(b"".join(f.read_bytes() for f in files))}'
+    return re.sub(r'(assets/[\w/-]+)/([\w-]*)(\$\{[\w.]+\})(\.\w+)(?=[`"])', add, text)
 
 
 def main():
