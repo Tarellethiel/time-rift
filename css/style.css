@@ -1,0 +1,155 @@
+/* Raspored je u Tailwind klasama (index.html). Ovde je samo ono što
+   Tailwind ne radi elegantno: scanline, radar, AR sloj, mapa, vaučer. */
+:root {
+  --void: #071012; --panel: #0d1a1d; --line: #21393d; --mist: #a9c2c0;
+  --bone: #eaf5f2; --rift: #38f2cf; --dev: #ffb347;
+  --accent: var(--rift);            /* app.js ga menja po stanici */
+}
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: var(--void); }
+button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--bone); outline-offset: 3px; }
+.screen { position: fixed; inset: 0; height: 100dvh; }
+.hidden { display: none !important; }
+.pt-safe { padding-top: max(12px, env(safe-area-inset-top)); }
+.pb-safe { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+.text-shadow-void { text-shadow: 0 1px 6px #000, 0 0 2px #000; }
+
+/* ---------- Dugmići (min. 48px, za palac) ---------- */
+.btn-main, .btn-ghost { display: block; width: 100%; min-height: 56px; padding: 12px 18px; border-radius: 10px; font-weight: 700; font-size: 18px; }
+.btn-main { background: var(--accent); color: #04211c; position: relative; overflow: hidden; }
+.btn-main:active { filter: brightness(.85); }
+.btn-main:disabled { background: #1a2d30; color: #8fa9a7; cursor: not-allowed; }
+.btn-ghost { border: 1px solid var(--line); color: var(--bone); background: var(--panel); }
+.btn-ghost:disabled { opacity: .45; text-decoration: line-through; cursor: not-allowed; }
+.btn-dev { min-height: 44px; padding: 0 14px; border: 1px solid var(--dev); border-radius: 8px; color: var(--dev); font-weight: 600; }
+.btn-round { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--void); border: 1px solid var(--line); color: var(--bone); z-index: 5; }
+.switch { display: flex; align-items: center; gap: 10px; min-height: 48px; font-weight: 600; color: var(--mist); }
+.switch i { width: 46px; height: 26px; border-radius: 13px; background: #1a2d30; border: 1px solid #3a585c; position: relative; }
+.switch i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--mist); transition: transform .18s; }
+.switch[aria-checked="true"] { color: var(--dev); }
+.switch[aria-checked="true"] i { border-color: var(--dev); }
+.switch[aria-checked="true"] i::after { transform: translateX(20px); background: var(--dev); }
+
+/* ---------- Uvod: pukotina u vremenu ---------- */
+.rift-tear { position: absolute; inset: 0; background: radial-gradient(60% 34% at 58% 26%, #0f4a45 0, transparent 100%); }
+.rift-tear::before, .rift-tear::after {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 43%;
+  clip-path: polygon(66% 0, 60% 17%, 67% 25%, 53% 46%, 61% 55%, 47% 78%, 51% 82%, 41% 100%, 46% 81%, 41% 77%, 53% 56%, 46% 46%, 60% 26%, 53% 17%, 62% 0);
+  background: var(--rift); animation: tear 5s ease-in-out infinite;
+}
+.rift-tear::before { filter: blur(22px); transform: scaleX(1.5); opacity: .8; }
+@keyframes tear { 0%, 100% { opacity: 1; } 46% { opacity: .85; } 48% { opacity: .3; } 50% { opacity: 1; } 53% { opacity: .5; } 56% { opacity: .95; } }
+
+.scanlines { position: absolute; inset: 0; pointer-events: none; z-index: 3;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.2) 0 1px, transparent 1px 4px); }
+
+/* ---------- Napredak i radar ---------- */
+#progress i { height: 8px; border-radius: 2px; background: #1a2d30; }
+#progress i.done { background: var(--rift); }
+#progress i.now { background: linear-gradient(90deg, var(--rift) 30%, #1a2d30 30%); }
+.radar { position: relative; flex: none; width: 92px; height: 92px; border-radius: 50%; border: 1px solid var(--accent); overflow: hidden;
+  background: radial-gradient(circle, transparent 31%, var(--line) 32% 33%, transparent 34% 64%, var(--line) 65% 66%, transparent 67%), #06181a; }
+.radar::before { content: ""; position: absolute; inset: 0; background: conic-gradient(transparent 68%, var(--accent)); opacity: .55; animation: sweep 2.6s linear infinite; }
+.radar b { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--bone); }
+.radar i { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent);
+  transform: translate(var(--bx, 0px), var(--by, 0px)); transition: transform .5s; }
+@keyframes sweep { to { transform: rotate(1turn); } }
+
+/* ---------- Mapa ---------- */
+#map { background: #0a1618; z-index: 0; font-family: inherit; }
+.leaflet-tile-pane { filter: invert(1) hue-rotate(155deg) saturate(.55) brightness(.85) contrast(.95); }
+.leaflet-container .leaflet-control-attribution { background: rgba(7,16,18,.85); color: var(--mist); }
+.leaflet-container .leaflet-control-attribution a { color: var(--rift); }
+.pin { display: grid; place-items: center; width: 48px; height: 48px; font-weight: 700; font-size: 18px; color: #04211c; position: relative; }
+.pin::before { content: ""; position: absolute; inset: 4px; background: var(--c); transform: rotate(45deg); border-radius: 6px; box-shadow: 0 0 0 3px var(--void); }
+.pin span { position: relative; }
+.pin.active::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--c); border-radius: 50%; animation: ping 1.8s ease-out infinite; }
+.pin.locked { color: var(--mist); } .pin.locked::before { background: #1f3438; }
+.pin.done { color: var(--rift); } .pin.done::before { background: #0c3a35; }
+@keyframes ping { from { transform: scale(.7); opacity: 1; } to { transform: scale(1.9); opacity: 0; } }
+.me { width: 20px; height: 20px; border-radius: 50%; background: var(--bone); border: 4px solid #1787ff; box-shadow: 0 0 0 3px var(--void); }
+.me.sim { border-color: var(--dev); }
+
+.flying-ghost { width: 56px; height: 56px; border-radius: 50%; background: var(--void); padding: 6px; }
+
+/* ---------- AR skener ---------- */
+#ar-stage { position: absolute; inset: 0; overflow: hidden; isolation: isolate; background: radial-gradient(circle at 50% 40%, #17383b, #050b0c 75%); }
+#ar-video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+/* Kad se duh pojavi, kamera utone u plavi mrak, pa se veo i oči vide i po danu */
+#ar-video { transition: filter 1.2s; }
+#ar-stage.haunted #ar-video { filter: brightness(.42) saturate(.45) contrast(1.1); }
+#ar-stage::after { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s; background: radial-gradient(75% 50% at 50% 34%, rgba(20,74,104,.35), rgba(3,14,26,.72)); }
+#ar-stage.haunted::after { opacity: 1; }
+#btn-move { width: auto; flex: 0 0 40%; padding-inline: 8px; }
+/* ARCore prikaz: kameru crta sam telefon, pa naš video sloj mora da nestane */
+#screen-scan.xr #ar-stage { visibility: hidden; }
+#ar-stage a-scene { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+#reticle { position: absolute; z-index: 4; left: 50%; top: 40%; width: min(64vw, 280px); aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; }
+#reticle i { position: absolute; width: 34px; height: 34px; border: 3px solid var(--accent); }
+#reticle i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; }
+#reticle i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; }
+#reticle i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; }
+#reticle i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; }
+.scan-chip { background: var(--void); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 15px; line-height: 1.3; }
+#screen-scan > .absolute { z-index: 5; }
+#ghost-sheet { background: var(--panel); border-top: 2px solid var(--accent); max-height: 66dvh; overflow-y: auto; }
+#ghost-sheet:has(.evp) { max-height: 86dvh; }
+#ghost-portrait svg { width: 64px; height: 64px; display: block; }
+.ghost-line { font-family: "Spectral", Georgia, serif; font-size: 20px; line-height: 1.35; min-height: 5.4em; }
+.ghost-reply { font-family: "Spectral", Georgia, serif; font-style: italic; font-size: 17px; line-height: 1.35; min-height: 2.7em; margin-top: 10px; color: var(--accent); }
+.code-input { width: 100%; height: 60px; text-align: center; font-size: 30px; font-weight: 700; letter-spacing: .3em; text-indent: .3em;
+  background: var(--void); border: 1px solid #4a6b6e; border-radius: 10px; color: var(--bone); }
+.code-input.bad { border-color: #ff6b6b; animation: shake .3s; }
+@keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+
+.keypad { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 8px; }
+.keypad button { min-height: 48px; border-radius: 8px; background: #16292d; border: 1px solid var(--line); color: var(--bone); font-size: 20px; font-weight: 600; }
+.keypad button:active { background: var(--accent); color: #04211c; }
+
+/* Diktafon */
+.evp { background: var(--void); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.evp-text { white-space: pre-line; font-family: "Spectral", Georgia, serif; font-size: 17px; line-height: 1.35; min-height: 6.75em; }
+.evp input[type=range] { width: 100%; height: 48px; accent-color: var(--accent); touch-action: pan-y; }
+.evp-meter { height: 8px; border-radius: 2px; background: #1a2d30; overflow: hidden; }
+.evp-meter i { display: block; height: 100%; width: 0; background: var(--accent); }
+
+/* ---------- Vaučer ---------- */
+#screen-voucher { background: radial-gradient(90% 50% at 50% 0, #4a3712, transparent), var(--void); --accent: #ffd166; }
+.ticket { background: #ffd166; color: #241a02; border-radius: 14px; padding: 20px; text-align: center; position: relative; }
+.ticket.dead { background: #33464a; color: var(--bone); }
+.voucher-code { font-size: clamp(46px, 16vw, 68px); font-weight: 700; line-height: 1; letter-spacing: .06em; margin: 18px 0; font-variant-numeric: tabular-nums; }
+.ticket.dead .voucher-code { text-decoration: line-through; opacity: .6; }
+.ticket-cut { position: relative; border-top: 2px dashed currentColor; margin: 0 -20px 14px; }
+.ticket-cut::before, .ticket-cut::after { content: ""; position: absolute; top: -12px; width: 22px; height: 22px; border-radius: 50%; background: var(--void); }
+.ticket-cut::before { left: -11px; } .ticket-cut::after { right: -11px; }
+.timer-track { height: 6px; background: rgba(0,0,0,.2); border-radius: 3px; overflow: hidden; margin-top: 10px; }
+.timer-track i { display: block; height: 100%; background: currentColor; }
+#btn-redeem { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#btn-redeem::before { content: ""; position: absolute; inset: 0; background: #fff; opacity: .55; transform: scaleX(0); transform-origin: left; transition: transform .15s; }
+#btn-redeem.holding::before { transform: scaleX(1); transition: transform 2s linear; }
+#btn-redeem span { position: relative; }
+
+.toast { position: fixed; z-index: 1000; left: 16px; right: 16px; top: calc(max(12px, env(safe-area-inset-top)) + 84px); margin: auto; max-width: 420px; padding: 14px 16px; border-radius: 10px;
+  background: var(--bone); color: #06181a; font-weight: 600; text-align: center; opacity: 0; transform: translateY(-10px); pointer-events: none; transition: .2s; }
+.toast.on { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) { .rift-tear::before, .rift-tear::after, .radar::before, .pin.active::after, .code-input.bad { animation: none; } }
+
+/* Dodaci usput: dugme "toplo, hladno" i dijalog preko mape */
+.extra-chip { position: absolute; left: 12px; top: 12px; z-index: 1000; min-height: 48px; max-width: calc(100% - 24px); padding: 0 16px; border-radius: 10px; background: var(--panel); border: 2px solid var(--heat); color: var(--heat); font-weight: 600; }
+#screen-map > #ghost-sheet { z-index: 1200; }
+.ask { display: block; width: 100%; min-height: 48px; margin-top: 4px; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.pigeon { display: flex; gap: 10px; align-items: flex-start; }
+.pigeon svg { width: 36px; height: 36px; flex: none; }
+
+/* Broj igrača, uloge i provera telefona */
+#team button { min-height: 52px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); font-size: 20px; font-weight: 700; }
+#team button[aria-pressed=true] { background: #38f2cf; border-color: #38f2cf; color: #04211c; }
+.roles { border-top: 1px solid var(--line); padding-top: 8px; font-size: 15px; line-height: 1.35; }
+.roles li { display: block; position: relative; padding: 4px 0 4px 36px; color: #a9c2c0; }
+.roles b { color: var(--bone); }
+.roles i { position: absolute; left: 0; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #04211c; font-style: normal; font-weight: 700; text-align: center; line-height: 24px; }
+#check-list li { padding: 12px 0 12px 28px; border-bottom: 1px solid var(--line); position: relative; }
+#check-list li::before { content: ''; position: absolute; left: 0; top: 19px; width: 12px; height: 12px; border-radius: 50%; background: #4a6b6e; }
+#check-list li.ok::before { background: #38f2cf; } #check-list li.warn::before { background: #ffb347; } #check-list li.bad::before { background: #ff6b6b; }
+#check-list b { display: block; } #check-list span { color: #a9c2c0; font-size: 15px; }
