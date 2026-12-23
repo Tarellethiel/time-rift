@@ -45,6 +45,17 @@ const Sound = (() => {
     osc.connect(band).connect(gain).connect(ctx.destination); osc.start(t); osc.stop(t + 0.8);
   }
   const coo = () => [[310, 0], [260, 0.16], [290, 0.34]].forEach(([f, t]) => tone(f, t, 0.2, 'sine', 0.12));
+  /* Otkucaj sata; stop = poslednji, posle koga je tišina */
+  const tick = (high = true, stop = false) => { tone(high ? 2100 : 1650, 0, 0.05, 'square', stop ? 0.3 : 0.09); tone(high ? 190 : 150, 0, 0.09, 'triangle', stop ? 0.4 : 0.12); if (stop) tone(55, 0.02, 1.6, 'sine', 0.4); };
+  /* Pod puca: tutnjava koja raste, pa prasak */
+  function rumble() {
+    if (!ctx) return;
+    const t = ctx.currentTime, long = 3.4, buffer = ctx.createBuffer(1, ctx.sampleRate * long, ctx.sampleRate), d = buffer.getChannelData(0);
+    for (let i = 0; i < d.length; i++) { const s = i / ctx.sampleRate; d[i] = (Math.random() * 2 - 1) * (s < 1.1 ? 0.2 + s * 0.3 : Math.exp(-(s - 1.1) * 1.5)); }
+    const n = ctx.createBufferSource(), low = ctx.createBiquadFilter(), gain = ctx.createGain();
+    n.buffer = buffer; low.type = 'lowpass'; low.frequency.setValueAtTime(110, t); low.frequency.setValueAtTime(900, t + 1.1); low.frequency.exponentialRampToValueAtTime(90, t + 2.4); gain.gain.value = 0.9;
+    n.connect(low).connect(gain).connect(ctx.destination); n.start();
+  }
   const clink = () => [2093, 2637, 3520].forEach((f, i) => tone(f, i * 0.03, 0.9, 'sine', 0.08));
 
   function startNoise() {
@@ -72,7 +83,7 @@ const Sound = (() => {
   if (window.speechSynthesis) speechSynthesis.getVoices(); // pokreće učitavanje liste
 
   /* Vraća true ako duh zaista govori, false ako ostaje samo efekat + titl. */
-  function whisper(text) {
+  function whisper(text, { rate = 0.75, pitch = 0.5 } = {}) {
     const v = voice();
     if (!v) {
       for (let i = 0; i < 14; i++) tone(170 + Math.random() * 160, i * 0.17, 0.2, 'triangle', 0.05);
@@ -80,11 +91,11 @@ const Sound = (() => {
     }
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.voice = v; u.lang = v.lang; u.rate = 0.75; u.pitch = 0.5;
+    u.voice = v; u.lang = v.lang; u.rate = rate; u.pitch = pitch;
     speechSynthesis.speak(u);
     return true;
   }
   function silence() { stopNoise(); if (window.speechSynthesis) speechSynthesis.cancel(); }
 
-  return { unlock, tone, clap, creak, coo, clink, found, right, wrong, win, startNoise, setNoise, whisper, silence };
+  return { unlock, tone, clap, creak, coo, clink, tick, rumble, found, right, wrong, win, startNoise, setNoise, whisper, silence };
 })();

@@ -112,6 +112,11 @@ const CONFIG = {
       'Teodor, sajdžija iz Dunavske. Sve satove u ulici sam usporio na pola. Ljudi su jurili, a ja sam hteo na miru da popijem espreso.',
       'Jutros prebrojim vreme, kad ono, gradu fali tačno jedan minut. Neko ga je ukrao. Zato je vreme puklo na šest mesta, sve tamo gde nema parkinga. A iz pukotina su ispali oni.'
     ],
+    // Posle replike broj `after` Teodor klikne sat i vreme stane na `seconds` sekundi. freeze: null = bez toga.
+    freeze: { after: 2, seconds: 5, button: 'Gledam u sat',
+      text: 'Ne veruješ da vreme može da stane? Gledaj me u sat. I ne trepći, to se posebno naplaćuje.',
+      caption: 'Vreme stoji.',
+      done: 'Eto. Pet sekundi kojih nema ni na jednom satu. Tebi poklanjam, drugima pišem na račun.' },
     creak: 'Čekaj… šta to škripi? Nema veze. Stara zgrada, star pod. Na čemu smo ono stali?',   // Baba Škripa se samo čuje, objašnjenje stiže na kraju
     order: 'Aha. Jedan od vas zna gde je minut. Svako na svoje mesto. Ignjat u pozorište, Kalman pod toranj, Toša pred dvor, Perica na trg. Bez trčanja, molim.',
     invite: 'Ja idem u Dunavsku, polako, srešćemo se na pola puta. Ti kreni od pozorišta. Vrati gradu minut, sekundu po sekundu, a na kraju te čeka piće. Prihvataš?',
@@ -140,7 +145,7 @@ const CONFIG = {
      Svaka stanica: intro (replike), steps (zadaci, redom), outro (poslednja replika).
      Vrste zadataka: choose (izbor odgovora), code (upiši broj), evp (diktafon + broj),
      level (uspravi telefon ka tornju), guest (dolazi još jedan duh), applause (aplauz),
-     talk (replike), still (stoj mirno), anecdote (priča), party (zdravica svih duhova). */
+     talk (replike), still (stoj mirno), anecdote (priča), party (zdravica svih duhova), photo (fotografija ekipe). */
   stations: [
     /* ---------------- STANICA 1 ---------------- */
     {
@@ -318,6 +323,20 @@ const CONFIG = {
         'Golubovi? To nisu golubovi. To su službenici sa krilima. Ono što ti ostave na jaknu zove se obaveštenje.'
       ],
       steps: [
+        { type: 'photo', enabled: false,           // ISKLJUČENO (Tanja: ideja za kasnije). true = slikanje je u igri
+          ghost: 'floorboard',      // duh iza ekipe: Baba Škripa, koju će sresti tek na kraju
+          text: 'Pre pečata, lična karta. Važi od 1895. Cela ekipa pred objektiv, lica ozbiljna, kao da ste treći u redu za šalter.',
+          button: 'Slikaj nas',
+          tip: 'Zbijte se i ostavite malo mesta iznad glava. Slika ostaje samo u ovom telefonu.',
+          skip: 'Bez slike',
+          developing: 'Perica razvija sliku. Ne duvajte u nju.',
+          shown: 'Evo. Lepo ste ispali, za svoje godine.',
+          noticed: 'Čekaj. Ko to stoji iza vas?',
+          next: 'Pokaži Perici',
+          alt: 'Požutela fotografija ekipe, iza koje stoji duh starice sa fenjerom.',
+          card: { title: 'Lična karta', lines: ['Izdata: Novi Sad, 1895.', 'Važi: do prethodnog utorka'], stamp: ['VIĐENI', 'ŽIVI'] },
+          done: ['Tu gospođu nemam u spisku. Nije prijavljena, a gleda pravo u objektiv.', 'Sačuvajte sliku. Ako je sretnete, pitajte je gde stanuje.'],
+          skipped: 'Bez slike? Dobro. U rubriku „izgled“ upisujem „navodno postoji“.' },
         { type: 'code',
           question: 'Pogledaj Gradsku kuću. Na tornju nema sata, da se ne vidi koliko kasne. Koliko lukova ima trem na ulazu?',
           answer: '5',
@@ -362,7 +381,11 @@ const CONFIG = {
         //     lines: ['Prvi deo priče.', 'Drugi deo.', 'Poenta.']
         //     Dok je prazno, igra ovaj deo preskače (u Test Mode-u piše gde će biti).
         { type: 'anecdote', lines: [] },
-        { type: 'party', text: 'Daska se diže… Evo ih, svi! Ko ima čašu, neka je digne. Ko nema ruke, neka namigne.', cheers: 'Živeli! Mi baš i ne, ali vi svakako.' }
+        { type: 'party',
+          warning: 'Čekaj, sinko. Taj minut nisam čuvala sama. Pomeri nogu s te daske.', open: 'Pomeram',
+          look: 'Gledaj u pod.', rise: 'Evo ih.',
+          named: 'Za ekipu {ime}! Zapamtila sam vam korak. Od danas i ime.', nameless: 'Za vas! Ime ne znam, ali korak sam zapamtila.',
+          text: 'Daska se diže… Evo ih, svi! Ko ima čašu, neka je digne. Ko nema ruke, neka namigne.', cheers: 'Živeli! Mi baš i ne, ali vi svakako.' }
       ],
       outro: ''
     }

@@ -24,6 +24,14 @@ button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-colo
 .btn-ghost { border: 1px solid var(--line); color: var(--bone); background: var(--panel); }
 .btn-ghost:disabled { opacity: .45; text-decoration: line-through; cursor: not-allowed; }
 .btn-dev { min-height: 44px; padding: 0 14px; border: 1px solid var(--dev); border-radius: 8px; color: var(--dev); font-weight: 600; }
+/* Test Mode: spisak tačaka */
+#test-stops summary { min-height: 48px; display: flex; align-items: center; padding: 0 14px; border-radius: 8px; background: var(--dev); color: #1a1000; font-weight: 700; cursor: pointer; }
+#test-stops summary::after { content: "sakrij"; margin-left: auto; text-decoration: underline; font-weight: 400; }
+#test-stops:not([open]) summary::after { content: "prikaži"; }
+#test-list { max-height: 45vh; overflow-y: auto; }
+#test-list li { display: flex; align-items: center; gap: 10px; min-height: 52px; border-bottom: 1px solid var(--line); color: var(--bone); }
+#test-list li > span { flex: 1; min-width: 0; line-height: 1.2; } #test-list small { display: block; color: var(--mist); }
+#test-list button { flex: none; min-height: 44px; padding: 0 12px; border-radius: 8px; background: var(--dev); color: #1a1000; font-weight: 700; }
 .btn-round { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--void); border: 1px solid var(--line); color: var(--bone); z-index: 5; }
 .switch { display: flex; align-items: center; gap: 10px; min-height: 48px; font-weight: 600; color: var(--mist); }
 .switch i { width: 46px; height: 26px; border-radius: 13px; background: #1a2d30; border: 1px solid #3a585c; position: relative; }
@@ -119,13 +127,30 @@ button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-colo
 
 /* ---------- Vaučer ---------- */
 #screen-voucher { background: radial-gradient(90% 50% at 50% 0, #4a3712, transparent), var(--void); --accent: #ffd166; }
-.ticket { background: #ffd166; color: #241a02; border-radius: 14px; padding: 20px; text-align: center; position: relative; }
-.ticket.dead { background: #33464a; color: var(--bone); }
-.voucher-code { font-size: clamp(46px, 16vw, 68px); font-weight: 700; line-height: 1; letter-spacing: .06em; margin: 18px 0; font-variant-numeric: tabular-nums; }
+.ticket { position: relative; text-align: center; color: #1f1402; filter: drop-shadow(0 0 16px rgba(255,190,80,.35)); }
+/* Staro zlato: patina, ugraviran okvir i okrnjene ivice */
+.ticket-face { position: relative; overflow: hidden; padding: 26px 26px 24px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='640'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.025 .04' numOctaves='5' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .16 0 0 0 0 .08 0 0 0 0 .01 1.5 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='480' height='640' filter='url(%23a)'/%3E%3C/svg%3E") center / 480px 640px no-repeat, linear-gradient(128deg, #8a5f1c 0%, #d9ab4c 17%, #f6dc93 30%, #c08d33 46%, #a87625 60%, #e8c268 78%, #8f6420 100%);
+  clip-path: polygon(0 10px, 9px 0, 24% 0, 26% 5px, 29% 0, 71% 0, 73% 4px, 78% 0, calc(100% - 13px) 0, 100% 8px, 100% 31%, calc(100% - 6px) 33%, 100% 36%, 100% 78%, calc(100% - 4px) 80%, 100% 82%, 100% calc(100% - 14px), calc(100% - 10px) 100%, 64% 100%, 61% calc(100% - 6px), 58% 100%, 22% 100%, 20% calc(100% - 4px), 17% 100%, 12px 100%, 0 calc(100% - 9px), 0 58%, 5px 56%, 0 53%); }
+.ticket-face::before { content: ""; position: absolute; inset: 9px; border: 3px double rgba(62,38,4,.75); box-shadow: 0 0 0 1px rgba(255,240,190,.4), inset 0 0 0 1px rgba(255,240,190,.4); pointer-events: none; }
+.ticket-face::after { content: ""; position: absolute; inset: -20% -60%; background: linear-gradient(105deg, transparent 44%, rgba(255,250,225,.6) 49%, rgba(190,240,255,.5) 52%, transparent 57%); transform: translateX(-60%); animation: sheen 5s ease-in-out infinite; pointer-events: none; }
+@keyframes sheen { 0%, 45% { transform: translateX(-60%); } 85%, 100% { transform: translateX(60%); } }
+/* Medalja: iz zlata s vremena na vreme proviri duh */
+.ticket-coin { position: relative; width: 92px; height: 92px; margin: 2px auto 10px; border-radius: 50%; overflow: hidden; background: #c9993f; box-shadow: 0 0 0 3px #6b4710, 0 0 0 5px #f0d288, 0 0 0 6px #6b4710; }
+.ticket-coin img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ticket-coin img:first-child { filter: grayscale(1) contrast(1.5) brightness(1.25); mix-blend-mode: hard-light; opacity: .8; }
+.ticket-coin img:last-child { background: radial-gradient(circle at 50% 40%, #1d4256, #050d10 75%); opacity: 0; animation: peek 7s ease-in-out infinite; }
+@keyframes peek { 0%, 52%, 92%, 100% { opacity: 0; } 64%, 80% { opacity: 1; } }
+/* Kod: svetle cifre na tamnoj ploči, da konobar pročita i u mraku */
+.voucher-code { position: relative; margin: 16px 0 6px; padding: 14px 0 12px; background: #120b02; border-radius: 6px; box-shadow: inset 0 3px 10px #000, 0 1px 0 rgba(255,240,190,.7); color: #ffe9ae; text-shadow: 0 0 14px rgba(255,176,60,.65); font-size: clamp(44px, 15vw, 64px); font-weight: 700; line-height: 1; letter-spacing: .05em; font-variant-numeric: tabular-nums; }
+.ticket-crack { display: block; width: calc(100% + 52px); height: 34px; margin: 6px -26px 4px; overflow: visible; fill: #ffe7a6; stroke: #1c0f01; stroke-width: 2.5; filter: drop-shadow(0 0 5px #ff9a2e); animation: ember 2.6s ease-in-out infinite; }
+.ticket-crack .vein { fill: none; stroke-width: 1.6; }
+@keyframes ember { 50% { fill: #ff9c35; } }
+.ticket .timer-track { background: rgba(30,18,0,.35); }
+.ticket.dead { filter: grayscale(1) brightness(.62); }
 .ticket.dead .voucher-code { text-decoration: line-through; opacity: .6; }
-.ticket-cut { position: relative; border-top: 2px dashed currentColor; margin: 0 -20px 14px; }
-.ticket-cut::before, .ticket-cut::after { content: ""; position: absolute; top: -12px; width: 22px; height: 22px; border-radius: 50%; background: var(--void); }
-.ticket-cut::before { left: -11px; } .ticket-cut::after { right: -11px; }
+.ticket.dead .ticket-face::after, .ticket.dead .ticket-crack, .ticket.dead .ticket-coin img { animation: none; }
+@media (prefers-reduced-motion: reduce) { .ticket-face::after, .ticket-crack, .ticket-coin img { animation: none !important; } }
 .timer-track { height: 6px; background: rgba(0,0,0,.2); border-radius: 3px; overflow: hidden; margin-top: 10px; }
 .timer-track i { display: block; height: 100%; background: currentColor; }
 #btn-redeem { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -157,3 +182,39 @@ button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-colo
 #check-list li::before { content: ''; position: absolute; left: 0; top: 19px; width: 12px; height: 12px; border-radius: 50%; background: #4a6b6e; }
 #check-list li.ok::before { background: #38f2cf; } #check-list li.warn::before { background: #ffb347; } #check-list li.bad::before { background: #ff6b6b; }
 #check-list b { display: block; } #check-list span { color: #a9c2c0; font-size: 15px; }
+
+/* Fotografija iz 1895 */
+.photo { position: absolute; inset: 0; z-index: 40; background: #120c06; color: #f0e2bf; display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: 16px 16px calc(max(16px, env(safe-area-inset-bottom)) + 48px); overflow-y: auto; }
+.photo-view { position: relative; width: min(100%, 58dvh); aspect-ratio: 1; margin: 0 auto; overflow: hidden; border: 10px solid #d9c294; background: #000; }
+.photo-view video { width: 100%; height: 100%; object-fit: cover; filter: sepia(.75) contrast(1.05); }
+.photo-view video.mirror { transform: scaleX(-1); }
+.count { position: absolute; inset: 0; display: grid; place-items: center; font-size: 130px; text-shadow: 0 2px 18px #000; }
+.flash { position: absolute; inset: 0; background: #fff8e4; opacity: 0; } .flash.on { animation: flash 1.4s ease-out forwards; }
+@keyframes flash { 0% { opacity: 1; } 100% { opacity: .0; } }
+.photo-tip { font-family: "Spectral", Georgia, serif; font-size: 19px; line-height: 1.35; text-align: center; min-height: 2.7em; }
+.photo-bar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 12px; align-items: center; justify-items: center; }
+.photo-bar .btn-ghost { width: 100%; padding-inline: 6px; }
+.photo.busy .photo-bar { visibility: hidden; }
+.shutter { width: 76px; height: 76px; border-radius: 50%; background: #f0e2bf; border: 6px solid #120c06; outline: 3px solid #f0e2bf; } .shutter:disabled { opacity: .35; }
+.photo .btn-main { background: #e6c98a; color: #2a1a08; }
+.photo-card { position: relative; width: min(100%, 52dvh); aspect-ratio: 1080 / 1350; margin: 0 auto; transform: rotate(-1.2deg); box-shadow: 0 14px 40px #000; }
+.photo-card canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.photo-card .plain { animation: develop 2.6s ease-out both; }
+.photo-card .haunted { animation: appear 2.6s 3.2s ease-in both; }
+@keyframes develop { from { filter: brightness(2.2) contrast(.25) blur(5px); } to { filter: none; } }
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+
+/* Ime ekipe */
+#crew { width: 100%; height: 52px; margin-top: 8px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--bone); font-size: 18px; } #crew::placeholder { color: #8fa9a8; }
+
+/* Vreme stane i pod se otvori */
+#ghost-sheet { transition: transform .45s ease; } #ghost-sheet.away { transform: translateY(105%); visibility: hidden; transition: transform .45s ease, visibility 0s .45s; }
+.curtain { position: absolute; z-index: 6; left: 24px; right: 24px; top: 21%; text-align: center; font-family: "Spectral", Georgia, serif; font-size: 30px; line-height: 1.2; text-shadow: 0 0 12px #000, 0 2px 4px #000; pointer-events: none; }
+#ar-stage.frozen #ar-video { filter: grayscale(1) contrast(1.25) brightness(.78); transition: filter .18s; }
+#ar-stage.frozen::after { opacity: .25; transition: opacity .18s; }
+#ar-stage::before { content: ""; position: absolute; z-index: 2; left: 50%; top: 45%; width: 40px; height: 40px; margin: -20px; border-radius: 50%; border: 2px solid #eaf7ff; opacity: 0; pointer-events: none; }
+#ar-stage.frozen::before { animation: shock 1s ease-out; }
+@keyframes shock { from { transform: scale(.4); opacity: 1; } to { transform: scale(36); opacity: 0; } }
+#ar-stage.quake { animation: quake .16s linear 5; }
+@keyframes quake { 25% { transform: translate(-7px, 4px); } 50% { transform: translate(6px, -5px); } 75% { transform: translate(-4px, -3px); } }
+@media (prefers-reduced-motion: reduce) { #ar-stage.quake, #ar-stage.frozen::before, .flash.on { animation: none; } }

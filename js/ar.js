@@ -5,8 +5,8 @@
    Biblioteke (~3 MB) se učitavaju tek kad zatrebaju. */
 const AR = (() => {
   const LIBS = {
-    aframe: 'https://aframe.io/releases/1.5.0/aframe.min.js',
-    mindar: 'https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js'
+    aframe: ['https://cdn.jsdelivr.net/npm/aframe@1.5.0/dist/aframe-v1.5.0.min.js', 'sha384-eN051QCzm3AZaisni7SiETtNXwrXaFERMcH8DNphEB9c0FnfW9snRqWfN8TkbYOb'],
+    mindar: ['https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js', 'sha384-kcf/qSrCvp+E61nlypb+jERqjCMK7gpiAp/DLO+HRdq1hcccAtLHyUmK6l8bFMal']
   };
   const loading = {};
   let stream = null, scene = null, tracker = null, session = 0;
@@ -16,7 +16,7 @@ const AR = (() => {
   function load(name) {
     return loading[name] ||= new Promise((resolve, reject) => {
       const s = document.createElement('script');
-      s.src = LIBS[name];
+      [s.src, s.integrity] = LIBS[name]; s.crossOrigin = 'anonymous';   // izmenjen fajl se ne pokreće
       s.onload = resolve;
       s.onerror = () => { delete loading[name]; reject(new Error('Nije učitano: ' + s.src)); };
       document.head.append(s);
@@ -37,6 +37,7 @@ const AR = (() => {
   let opened = false;
   document.addEventListener('visibilitychange', async () => {
     if (!opened) return;
+    if (posing) { if (!document.hidden) { keepAwake(); posing(); } return; }   // kameru tada drži js/photo.js
     if (document.hidden) {
       if (scene?.is('ar-mode')) { brokeXR = true; try { scene.exitVR(); } catch {} }
       return;
@@ -45,6 +46,18 @@ const AR = (() => {
     if (scene?.is('ar-mode')) { brokeXR = true; try { await scene.exitVR(); } catch {} }
     if (!xrWanted || brokeXR) await revive();
   });
+  /* Slikanje: duh i zadnja kamera se sklone, pa se vrate. AR prikaz se posle toga ne pali ponovo. */
+  let posing = null;
+  async function pose(onReturn) {
+    posing = onReturn; xrWanted = brokeXR = false;
+    if (scene?.is('ar-mode')) { why = 'AR prikaz je ugašen zbog slikanja.'; try { await scene.exitVR(); } catch {} }
+    stopCamera(); scene?.pause();
+  }
+  function unpose() {
+    if (!posing) return;
+    posing = null; if (!opened) return;
+    scene?.play(); startCamera(session).catch(() => onBreak(false));
+  }
   async function revive() {
     const id = session, xr = brokeXR;
     brokeXR = false; xrWanted = false;
@@ -236,7 +249,7 @@ const AR = (() => {
     s.addEventListener('enter-vr', () => { overlay.classList.add('xr'); night.visible = true; });
     s.addEventListener('exit-vr', () => { // igrač je pritisnuo "nazad": nastavi u običnom prikazu
       overlay.classList.remove('xr'); night.visible = false;
-      if (id !== session) return;
+      if (id !== session || posing) return;
       if (faulty) { xrWanted = brokeXR = false; startCamera(id).catch(() => {}); return; }
       why = 'AR prikaz je prekinut.';
       brokeXR = true;
@@ -280,13 +293,13 @@ const AR = (() => {
   function clearScene() {
     guests = []; talking = false;
     document.getElementById('screen-scan').classList.remove('xr');
-    stage().classList.remove('haunted');
+    stage().classList.remove('haunted', 'frozen');
     if (tracker) { try { tracker.controller?.dispose(); } catch {} tracker = null; }
     if (scene) { const old = scene; scene = null; try { if (old.is('ar-mode')) old.exitVR(); } catch {} old.remove(); }
     video().removeAttribute('style'); video().removeAttribute('width'); video().removeAttribute('height');
   }
   function close() {
-    session++; opened = xrWanted = brokeXR = false; lock?.release().catch(() => {}); lock = null;
+    session++; opened = xrWanted = brokeXR = false; posing = null; lock?.release().catch(() => {}); lock = null;
     clearScene();
     stopCamera();
   }
@@ -315,7 +328,8 @@ const AR = (() => {
   const EXITS = ['-9 4 -14', '-4 11 -16', '4 11 -16', '9 4 -14', '0 13 -16'], SIZE = 0.9;
   const ground = () => walker()?.get('#hero').position.y ?? -1.4;
   let guests = [], host = '';
-  const spot = ([x, back]) => { const d = Math.max(talkAt, 1.9) + back; return { x: x * d, z: -d, turn: Math.atan(-x) * 180 / Math.PI }; };
+  let deep = 0;   // u finalu svi stoje dublje, da se pukotina vidi ispred njih
+  const spot = ([x, back]) => { const d = Math.max(talkAt, 1.9) + back + deep; return { x: x * d, z: -d, turn: Math.atan(-x) * 180 / Math.PI }; };
   const xyz = ({ x, z }, y) => `${x.toFixed(2)} ${y.toFixed(2)} ${z.toFixed(2)}`;
 
   function join(st, sink = 0) {
@@ -364,19 +378,49 @@ const AR = (() => {
     grow(join(st), SIZE); speaker(st.ghost.name);
   }
 
+  /* Vreme stane: slika sa kamere se zaledi i ostane bez boje, čestice stoje, a duh se i dalje kreće.
+     U AR prikazu sliku drži telefon, pa se tu samo smrači i zaustave se čestice. */
+  function freeze(on) {
+    if (!scene) return;
+    const v = video(), night = scene.querySelector('#night'), clock = scene.querySelector('#shape [spectre]')?.components.spectre;
+    stage().classList.toggle('frozen', on);
+    if (on) v.pause(); else if (stream) v.play().catch(() => {});
+    scene.querySelectorAll('[rift-particles]').forEach(el => on ? el.pause() : el.play());
+    night?.setAttribute('material', on ? 'color:#5c6b72; opacity:0.72' : 'color:#04121f; opacity:0.55');
+    if (clock) { clock.stopped = on; if (!on) clock.rush = 40; }
+  }
+
   /* Finale: pod se otvori, a svi duhovi izađu iz njega i podignu čaše */
-  function party(stations) {
+  const CRACK_AT = [0.03, -0.25];
+  function party(stations, onRise) {
     if (!scene) return;
     if (walker()) talkAt = walker().rebase();
     const rift = document.createElement('a-entity');
-    rift.setAttribute('position', xyz(spot([0, 0.9]), ground() - 0.03)); rift.setAttribute('scale', '0.01 1 0.01');
-    rift.innerHTML = `<a-circle radius="1.4" rotation="-90 0 0" material="shader:flat; color:#ffd166; transparent:true; opacity:0.22"></a-circle>
-      <a-ring radius-inner="1.34" radius-outer="1.4" segments-theta="64" rotation="-90 0 0" material="shader:flat; color:#ffd166"></a-ring>
-      <a-entity position="0 1.4 0" rift-particles="color:#ffd166; burst:true"></a-entity>`;
-    rift.setAttribute('animation', { property: 'scale', to: '1 1 1', dur: 1400, easing: 'easeOutCubic' });
+    deep = 0.75; stepTo(null, spot(FRONT), 900);   // Baba Škripa se skloni korak nazad
+    rift.setAttribute('position', xyz(spot(CRACK_AT), ground() - 0.05)); rift.setAttribute('rotation', '0 24 0');   // iskosa, da prođe i ispred domaćina
+    rift.innerHTML = '<a-entity floor-crack></a-entity>';
     scene.querySelector('#anchor').append(rift);
-    stations.forEach((st, i) => grow(join(st, 2), SIZE, 400 + i * 200));
-    speaker(host, 1900);
+    scene.querySelector('#shape [spectre]')?.components.spectre?.dropPlanks();
+    const here = session;
+    // Prvo pukne pod, pa duhovi izađu jedan po jedan, svaki na svoje mesto
+    setTimeout(() => {
+      if (here !== session || !scene) return;
+      const burst = document.createElement('a-entity'); burst.setAttribute('position', '0 1.4 0'); burst.setAttribute('rift-particles', 'color:#ffd166; burst:true'); rift.append(burst);
+      stations.forEach((st, i) => {
+        const el = join(st), at = spot(BACK[i % BACK.length]), gap = spot([CRACK_AT[0] + (i % 2 ? 0.09 : -0.07), CRACK_AT[1]]);
+        el.setAttribute('scale', `${SIZE} ${SIZE} ${SIZE}`); el.setAttribute('position', xyz(gap, ground() - 1.8)); el.setAttribute('visible', false);
+        setTimeout(() => {
+          if (here !== session) return;
+          el.setAttribute('visible', true); el.querySelector('[spectre]').components.spectre?.rise(ground()); onRise?.(i);
+          // Prvo se podigne iz pukotine, pa stane na svoje mesto
+          el.setAttribute('animation__move', { property: 'position', to: xyz(gap, ground()), dur: 850, easing: 'easeOutQuad' });
+          setTimeout(() => { if (here === session) stepTo(el, at, 800); }, 860);
+        }, i * 550);
+      });
+    }, 2300);
+    setTimeout(() => { if (here === session && scene) clink(); }, 2300 + stations.length * 550 + 900);
+  }
+  function clink() {
     const glasses = document.createElement('a-entity'), near = talkAt * 0.6;
     glasses.setAttribute('position', `0 ${(0.27 * near).toFixed(2)} -${near.toFixed(2)}`); glasses.setAttribute('scale', [1, 1, 1].map(() => (near * 0.07).toFixed(3)).join(' '));
     glasses.innerHTML = toast('#8fbfd4', '#d9a85e');
@@ -401,6 +445,103 @@ const AR = (() => {
   function registerParticles() {
     if (AFRAME.components['rift-particles']) return;
     const THREE = AFRAME.THREE;
+    /* Pukotina u podu: (0,0,0) je njena sredina, x ide duž nje. Dubina se računa u šejderu, zrak po zrak,
+       pa se kroz otvor vide polomljene daske, zemlja i svetlo na dnu, a ne nacrtana mrlja. */
+    const CRACK = { long: 2.3, across: 0.4, points: 48 };
+    AFRAME.registerComponent('floor-crack', {
+      init() {
+        let seed = 29; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+        const root = this.root = new THREE.Group(), { long, across, points } = CRACK, line = [], bytes = new Uint8Array(points * 4);
+        // Izlomljena osa i širina: sužava se ka krajevima, a ivice su nepravilne
+        let c = 0;
+        for (let i = 0; i < points; i++) {
+          const t = i / (points - 1) * 2 - 1; c = c * 0.86 + (i % 3 ? 0.03 : (rnd() - 0.5) * 0.3);
+          const w = Math.pow(1 - t * t, 0.75) * (0.16 + rnd() * 0.11) + 0.004;
+          line.push({ x: t * long, c, w }); bytes.set([(c / across * 0.5 + 0.5) * 255, w / across * 255, rnd() * 255, 255], i * 4);
+        }
+        const shape = new THREE.DataTexture(bytes, points, 1); shape.minFilter = shape.magFilter = THREE.LinearFilter; shape.needsUpdate = true; this.shape = shape;
+        const u = this.u = { shape: { value: shape }, open: { value: 0 }, reach: { value: 0 }, time: { value: 0 } };
+        const NOISE = `float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+          float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }`;
+        const add = (geometry, vertexShader, fragmentShader, order, blending = THREE.NormalBlending) => {
+          const m = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending, vertexShader, fragmentShader }));
+          m.renderOrder = order; m.frustumCulled = false; root.add(m); return m;
+        };
+        add(new THREE.PlaneGeometry(long * 2, across * 2.4).rotateX(-Math.PI / 2),
+          'varying vec3 p, eye; void main() { p = position; eye = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+          `uniform sampler2D shape; uniform float open, reach, time; varying vec3 p, eye; ${NOISE}
+          vec2 gap(float x) { vec4 s = texture2D(shape, vec2(x / ${(long * 2).toFixed(2)} + 0.5, 0.5)); return vec2((s.r * 2.0 - 1.0) * ${across.toFixed(2)}, s.g * ${across.toFixed(2)} * open * smoothstep(reach, reach - 0.35, abs(x))); }
+          void main() {
+            vec2 g = gap(p.x); float off = abs(p.z - g.x) - g.y, splinter = 0.012 + 0.034 * noise(vec2(p.x * 26.0, sign(p.z - g.x) * 7.0));
+            if (off > splinter * min(1.0, open * 3.0) || abs(p.x) > reach) discard;
+            vec3 col;
+            if (off > 0.0) col = mix(vec3(0.30, 0.17, 0.07), vec3(0.62, 0.42, 0.22), noise(vec2(p.x * 9.0, p.z * 90.0))) * (0.55 + 0.45 * noise(vec2(p.x * 60.0, 3.0)));   // iskrzana ivica daske
+            else {
+              vec3 d = normalize(p - eye); d /= max(-d.y, 0.12); float h = 0.0; vec3 q = p; bool wall = false;
+              for (int i = 1; i <= 22; i++) { float f = float(i) / 22.0; h = 1.25 * f * f; q = p + d * h; vec2 k = gap(q.x); if (abs(q.z - k.x) > k.y * (1.0 - 0.28 * h) || abs(q.x) > reach) { wall = true; break; } }
+              float grain = noise(vec2(q.x * 7.0, h * 160.0)), rough = noise(vec2(q.x * 22.0, h * 26.0));
+              vec3 board = mix(vec3(0.20, 0.11, 0.045), vec3(0.50, 0.32, 0.16), grain), earth = mix(vec3(0.035, 0.022, 0.016), vec3(0.17, 0.10, 0.06), rough);
+              col = h < 0.05 ? board : h < 0.065 ? vec3(0.01) : h < 0.11 ? board * 0.55 : earth;
+              float flick = 0.88 + 0.12 * sin(time * 3.1 + q.x * 2.0), glow = smoothstep(0.05, 0.42, h); col *= 0.62;
+              col += mix(vec3(0.85, 0.26, 0.05), vec3(1.0, 0.68, 0.26), glow) * glow * (0.7 + 1.1 * rough) * flick;
+              if (!wall) col = mix(vec3(1.0, 0.72, 0.28), vec3(1.0, 0.95, 0.78), noise(q.xz * 6.0 + time * 0.35)) * flick;
+            }
+            gl_FragColor = vec4(col, 1.0);
+          }`, 1);
+        // Tanke naprsline: tamna linija sa malo svetla u sredini
+        const v = [], far = [], side = [];
+        for (let i = 0; i < 13; i++) {
+          const from = line[4 + Math.floor(rnd() * (points - 8))], up = i % 2 ? 1 : -1; let x = from.x, z = from.c + up * from.w * 0.8, a = up * (Math.PI / 2 + (rnd() - 0.5) * 1.3), w = 0.010 + rnd() * 0.007; const n = 4 + Math.floor(rnd() * 5);
+          for (let k = 0; k < n; k++) {
+            a += (rnd() - 0.5) * 1.2; const l = 0.07 + rnd() * 0.15, nx = x + Math.cos(a) * l, nz = z + Math.sin(a) * l, nw = k === n - 1 ? 0 : w * 0.76, cx = -Math.sin(a), cz = Math.cos(a), dist = Math.abs(from.x) + k * 0.12;
+            for (const [px, pz, e] of [[x + cx * w, z + cz * w, 1], [x - cx * w, z - cz * w, -1], [nx + cx * nw, nz + cz * nw, 1], [nx + cx * nw, nz + cz * nw, 1], [x - cx * w, z - cz * w, -1], [nx - cx * nw, nz - cz * nw, -1]]) { v.push(px, 0.002, pz); far.push(dist); side.push(e); }
+            x = nx; z = nz; w = nw;
+          }
+        }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('far', new THREE.Float32BufferAttribute(far, 1)); g.setAttribute('side', new THREE.Float32BufferAttribute(side, 1));
+        add(g, 'attribute float far, side; varying float f, s; void main() { f = far; s = side; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+          'uniform float reach, open; varying float f, s; void main() { if (f > reach * smoothstep(0.1, 0.8, open) * 1.3) discard; gl_FragColor = vec4(mix(vec3(0.55, 0.24, 0.06), vec3(0.025, 0.012, 0.006), smoothstep(0.0, 0.4, abs(s))), 0.95); }', 0.9);
+        // Zavesa svetla prati liniju pukotine
+        const cv = [], ch = [], ci = [];
+        for (const { x, c, w } of line) { const k = Math.min(1, w / 0.15); cv.push(x, 0, c, x * 1.12, 2.7, c * 1.4 - 0.25); ch.push(0, k, 1, k); }
+        for (let i = 0; i < points - 1; i++) ci.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3);
+        const veil = new THREE.BufferGeometry(); veil.setAttribute('position', new THREE.Float32BufferAttribute(cv, 3)); veil.setAttribute('uv', new THREE.Float32BufferAttribute(ch, 2)); veil.setIndex(ci);
+        add(veil, 'varying vec2 u; varying float x; void main() { u = uv; x = position.x; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+          `uniform float open, reach, time; varying vec2 u; varying float x; ${NOISE}
+          void main() { float ray = noise(vec2(x * 7.0 + time * 0.25, 1.0)) * 0.7 + noise(vec2(x * 23.0 - time * 0.4, 5.0)) * 0.5; gl_FragColor = vec4(1.0, 0.80, 0.50, pow(1.0 - u.x, 1.8) * ray * u.y * 0.5 * open * step(abs(x), reach)); }`, 1, THREE.AdditiveBlending);
+        // Podignute daske, polomljene na kraju
+        const wood = this.wood = this.board(rnd);
+        this.planks = Array.from({ length: 9 }, (_, i) => {
+          const at = line[5 + Math.floor(i / 8 * (points - 11))], up = i % 2 ? 1 : -1, size = 0.26 + rnd() * 0.24, wide = 0.11 + rnd() * 0.04, geometry = new THREE.BoxGeometry(wide, 0.026, size, 9, 1, 1).translate(0, 0, -size / 2);
+          const pos = geometry.attributes.position; for (let k = 0; k < pos.count; k++) if (pos.getZ(k) < -size * 0.9) pos.setZ(k, pos.getZ(k) + 0.2 * Math.abs(Math.sin(pos.getX(k) * 91 + i * 2.1)));   // iskrzan kraj
+          geometry.computeVertexNormals();
+          const hinge = new THREE.Group(); hinge.rotation.order = 'YXZ'; hinge.position.set(at.x, 0.012, at.c + up * (at.w + size * 0.72)); hinge.rotation.y = (up > 0 ? 0 : Math.PI) + (rnd() - 0.5) * 0.5;
+          const m = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map: wood, color: ['#7d6047', '#66503c', '#553f2e'][i % 3], roughness: 0.9 })); m.renderOrder = 1; hinge.add(m); hinge.visible = false; root.add(hinge);
+          return { hinge, up: 0.35 + rnd() * 0.75, wait: 1.1 + Math.abs(at.x) * 0.28, skew: (rnd() - 0.5) * 0.4 };
+        });
+        this.fire = new THREE.PointLight('#ff9a3d', 0, 4, 1.4); this.fire.position.set(0, 0.12, 0); root.add(this.fire);
+        this.t = 0; this.el.setObject3D('crack', root);
+      },
+      board(rnd) { // stara daska: godovi, čvor i dva eksera
+        const c = document.createElement('canvas'); c.width = 128; c.height = 256; const g = c.getContext('2d');
+        g.fillStyle = '#b08a62'; g.fillRect(0, 0, 128, 256);
+        for (let i = 0; i < 46; i++) { const x = rnd() * 128, bend = (rnd() - 0.5) * 18; g.strokeStyle = `rgba(${rnd() > 0.4 ? '58,34,16' : '226,190,146'},${0.12 + rnd() * 0.32})`; g.lineWidth = 0.6 + rnd() * 1.8; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + bend, 80, x - bend, 170, x + bend * 0.6, 256); g.stroke(); }
+        g.fillStyle = 'rgba(40,22,10,.75)'; g.beginPath(); g.ellipse(80, 120, 7, 13, 0.2, 0, 7); g.fill(); for (const x of [30, 98]) { g.beginPath(); g.arc(x, 238, 4, 0, 7); g.fill(); }
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+      },
+      tick(_, dt) {
+        const t = this.t += Math.min(dt, 100) / 1000, { long } = CRACK;
+        // Prvo tanka linija preko poda, pa se otvori
+        const k = Math.min(1, Math.max(0, (t - 1.1) / 0.9)), burst = 1 - Math.pow(1 - k, 3);
+        this.u.time.value = t; this.u.reach.value = Math.min(1, t / 1.0) * long; this.u.open.value = 0.07 + 0.93 * burst;
+        this.fire.intensity = burst * (2.4 + Math.sin(t * 9) * 0.3);
+        for (const { hinge, up, wait, skew } of this.planks) {
+          const j = Math.min(1, Math.max(0, (t - wait) / 0.55)), e = 1 + 2.7 * Math.pow(j - 1, 3) + 1.7 * Math.pow(j - 1, 2);
+          hinge.visible = j > 0; hinge.rotation.x = up * e + Math.sin(t * 1.3 + wait * 9) * 0.015; hinge.rotation.z = skew * e;
+        }
+      },
+      remove() { this.root.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); this.wood.dispose(); this.shape.dispose(); }
+    });
     AFRAME.registerComponent('rift-particles', {
       schema: { color: { type: 'color' }, burst: { type: 'boolean' } },
       init() {
@@ -430,5 +571,5 @@ const AR = (() => {
     });
   }
 
-  return { open, report, get faulty() { return faulty; }, detect, tryXR, retry, revive, get why() { return why; }, get tracking() { return !!scene?.is('ar-mode'); }, appear, call, converse, aim, drop, recenter, get xrReady() { return xrReady; }, summon, speaker, scatter, guest, party, close, preload };
+  return { open, report, get faulty() { return faulty; }, detect, tryXR, retry, revive, get why() { return why; }, get tracking() { return !!scene?.is('ar-mode'); }, appear, call, converse, aim, drop, recenter, get xrReady() { return xrReady; }, summon, speaker, scatter, guest, freeze, party, pose, unpose, close, preload };
 })();
