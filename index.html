@@ -2,7 +2,7 @@
 <html lang="sr-Latn">
 <head>
   <meta charset="utf-8">
-  <meta name="game-version" content="714e616b3d">
+  <meta name="game-version" content="f684df789c">
   <script>
     /* Dodaje tools/objavi.py: ako je telefon otvorio staru verziju iz keša, osveži jednom. */
     fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => {
@@ -66,6 +66,7 @@
       <h1 class="text-3xl font-bold leading-tight">Provera telefona</h1>
       <p class="font-ghost text-lg mt-2 text-mist">Duhovi su strpljivi, baterije nisu.</p>
       <ul id="check-list" class="mt-6" aria-live="polite"></ul>
+      <button id="btn-check-ar" class="btn-ghost w-full mt-4 hidden">Uključi AR</button>
       <button id="btn-check-done" class="btn-main mt-6">Sve jasno, idemo</button>
     </div>
   </section>
@@ -127,7 +128,8 @@
     <div id="reticle" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
     <div class="absolute top-0 inset-x-0 px-4 pt-safe flex items-start justify-between gap-3">
-      <p id="scan-status" class="scan-chip" aria-live="polite"></p>
+      <div class="min-w-0"><p id="scan-status" class="scan-chip" aria-live="polite"></p>
+      <p id="scan-debug" class="mt-2 text-xs text-shadow-void" style="color:#ffb347"></p></div>
       <div class="flex gap-2 shrink-0">
       <button id="btn-recenter" class="btn-round hidden" aria-label="Vrati duha ispred mene">
         <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
@@ -140,6 +142,7 @@
 
     <div id="scan-controls" class="absolute bottom-0 inset-x-0 px-4 pb-safe">
       <p id="scan-hint" class="text-center mb-3 text-shadow-void"></p>
+      <button id="btn-ar" class="btn-main mb-3 hidden">Uključi AR</button>
       <div class="flex gap-3">
         <button id="btn-move" class="btn-ghost hidden">Premesti ga</button>
         <button id="btn-simulate" class="btn-main">Simuliraj skeniranje traga</button>
@@ -182,15 +185,15 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="js/config.js?v=1ba7d7b119"></script>
+  <script src="js/config.js?v=1b622344c2"></script>
   <script src="js/audio.js?v=64df77f112"></script>
   <script src="js/map.js?v=bc35beccd1"></script>
-  <script src="js/spectre.js?v=3e1c12d46e"></script>
-  <script src="js/motion.js?v=33e4bbcf0d"></script>
-  <script src="js/ar.js?v=b2363257f0"></script>
+  <script src="js/spectre.js?v=8e4fda6cfd"></script>
+  <script src="js/motion.js?v=bfd24e6cc8"></script>
+  <script src="js/ar.js?v=e66c56c601"></script>
   <script src="js/ghost.js?v=347c9709a7"></script>
   <script src="js/voucher.js?v=7d10ce2d12"></script>
   <script src="js/certificate.js?v=b04f342ecf"></script>
-  <script src="js/app.js?v=5b3688d489"></script>
+  <script src="js/app.js?v=0625ddc744"></script>
 </body>
 </html>

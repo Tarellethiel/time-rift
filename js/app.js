@@ -184,12 +184,14 @@ const App = (() => {
     $('ghost-sheet').classList.add('hidden');
     $('scan-controls').classList.remove('hidden');
     $('reticle').classList.remove('hidden');
-    $('btn-recenter').classList.add('hidden'); $('btn-move').classList.add('hidden');
+    $('btn-recenter').classList.add('hidden'); $('btn-move').classList.add('hidden'); $('btn-ar').classList.add('hidden');
     $('btn-simulate').disabled = false;
     $('btn-simulate').textContent = prologue ? 'Pokaži ko zove' : state.test ? 'Simuliraj skeniranje traga' : 'Pozovi duha';
     $('scan-hint').textContent = station.scanHint;
-    let phase = 'search', side = 'in', aiming = false;   // search -> waiting (duh čeka) -> met (razgovor)
+    let phase = 'search', side = 'in', aiming = false, ready = false, tapped = false;   // search -> waiting (duh čeka) -> met (razgovor)
     const live = () => scanning && id === scanId, patience = CONFIG.walking.searchSeconds * 1000;
+    const debug = () => { if (live()) $('scan-debug').textContent = state.test ? AR.report() : ''; else clearInterval(timer); };
+    const timer = setInterval(debug, 400); debug();
     let best = Infinity, since = performance.now();
     const status = text => { if ($('scan-status').textContent !== text) $('scan-status').textContent = text; };
 
@@ -206,7 +208,8 @@ const App = (() => {
     };
 
     // Slika je prepoznata ili je kliknuta simulacija: duh staje u prostor i čeka
-    const appear = async tapped => {
+    const appear = async byTouch => {
+      tapped = byTouch;
       if (phase !== 'search' || !live()) return;
       phase = 'waiting';
       status('Otvaram procep…');
@@ -218,39 +221,48 @@ const App = (() => {
           onRange: (d, talk) => {
             if (!live() || phase !== 'waiting' || aiming) return;
             if (d <= talk) return meet();
-            // Ne prilazi mu ili ga ne vidi: posle 15 sekundi duh sam reši stvar
+            // Duh se ne pomera sam. Posle 15 sekundi samo podseti na dugmad.
             if (d < best - 0.4) { best = d; since = performance.now(); }
             if (performance.now() - since > patience) {
               since = performance.now();
-              if (side !== 'in') { best = Infinity; AR.recenter(); toast('Duh je stao ispred tebe, da ga ne tražiš.'); }
-              else { toast('Dosadilo mu je da čeka, stiže on tebi.'); $('btn-simulate').disabled = true; $('btn-move').classList.add('hidden'); AR.call(); }
+              toast(side !== 'in' ? 'Ne vidiš ga? Krug gore desno ga postavlja ispred tebe.' : 'Ne možeš bliže? Pritisni „Pozovi ga bliže“.');
               return;
             }
             if (side === 'in') status(`Priđi mu, još ${Math.ceil(d - talk)} m`);
-          }
-        }, tapped);
+          },
+          onPlaced: () => { if (live() && phase === 'waiting' && !ready) { ready = true; Sound.found(); $('btn-recenter').classList.remove('hidden'); waitForPlayer(); } }
+        }, byTouch);
       } catch (e) {
         console.error(e);
         if (live()) { toast('3D prikaz nije učitan. Proveri internet; duh dolazi i bez njega.'); meet(); }
         return;
       }
-      if (!live() || phase !== 'waiting') return;
-      Sound.found();
-      $('btn-recenter').classList.remove('hidden');
-      waitForPlayer();
+      if (!live() || phase !== 'waiting' || ready) return;
+      seekFloor();
     };
 
     // Duh čeka: priđi mu, pozovi ga ili ga premesti ako stoji u nameštaju
+    const seekFloor = () => {
+      status('Tražim pod…');
+      $('scan-hint').textContent = 'Usmeri telefon u slobodan pod, dva do tri koraka ispred sebe. Duh staje u krug kad ga smiriš.';
+    };
+    $('btn-ar').onclick = async () => {
+      $('btn-ar').classList.add('hidden'); $('btn-move').classList.add('hidden'); $('btn-simulate').disabled = true; ready = false;
+      seekFloor();
+      if (!await AR.retry() && live() && phase === 'waiting') { ready = true; tapped = true; waitForPlayer(); }
+    };
     const waitForPlayer = () => {
       aiming = false; best = Infinity; since = performance.now();
-      $('scan-hint').textContent = 'Priđi mu polako. Gledaj kuda hodaš: prozori, terase i stepenice su stvarni.';
+      const steady = AR.tracking;
+      $('btn-ar').classList.toggle('hidden', steady || !AR.xrReady);
+      $('scan-hint').textContent = (steady ? '' : `AR nije uključen, pa duh ne stoji mirno. ${AR.xrReady && !tapped ? 'Pritisni „Uključi AR“.' : AR.why} `) + 'Priđi mu polako. Gledaj kuda hodaš: prozori, terase i stepenice su stvarni.';
       $('btn-move').classList.remove('hidden'); $('btn-move').textContent = 'Premesti ga';
       $('btn-move').onclick = moveGhost;
       $('btn-simulate').textContent = 'Pozovi ga bliže'; $('btn-simulate').disabled = false;
       $('btn-simulate').onclick = () => { $('btn-simulate').disabled = true; $('btn-move').classList.add('hidden'); AR.call(); };
     };
     const moveGhost = () => {
-      aiming = true; AR.aim(true);
+      aiming = true; AR.aim(true); $('btn-ar').classList.add('hidden');
       status('Biraš mesto za duha');
       $('scan-hint').textContent = 'Usmeri telefon u slobodan deo poda, dalje od prozora i terase. Krug pokazuje gde će stati.';
       $('btn-move').textContent = 'Otkaži';
@@ -320,7 +332,19 @@ const App = (() => {
     };
     const net = row('Internet', 'Proveravam…'), place = row('Lokacija', 'Dozvoli kad telefon pita…'), cam = row('Kamera', 'Čeka na red…'), ar = row('AR prostor', 'Proveravam…');
     fetch('index.html', { cache: 'no-store', method: 'HEAD' }).then(r => net(r.ok ? 'ok' : 'warn', r.ok ? 'Radi.' : 'Slab signal.'), () => net('bad', 'Nema veze. Uključi mobilne podatke, trebaće ti celim putem.'));
-    ar(AR.xrReady ? 'ok' : 'warn', AR.xrReady ? 'Radi, duhovi stoje kao ukopani.' : 'Ovaj telefon nema ARCore prikaz. Igra radi i bez njega, malo slobodnije.');
+    // AR sme da se otvori samo na dodir, zato ima svoje dugme. Ovde se vidi i zašto ne radi.
+    const probe = $('btn-check-ar'); probe.classList.add('hidden');
+    AR.detect().then(ok => {
+      ar('warn', ok ? 'Telefon ga podržava. Pritisni „Uključi AR“, da duhovi stoje u mestu.' : 'Ovaj pregledač ga ne nudi. Otvori igru u Chrome-u i instaliraj „Google Play Services for AR“. Bez njega duhovi šetaju po ekranu.');
+      probe.classList.toggle('hidden', !ok);
+    });
+    probe.onclick = async () => {
+      probe.disabled = true;
+      const problem = await AR.tryXR();
+      probe.disabled = false;
+      ar(problem ? 'bad' : 'ok', problem || 'Radi, duhovi stoje u mestu.');
+      probe.classList.toggle('hidden', !problem);
+    };
     navigator.getBattery?.().then(b => {
       const n = Math.round(b.level * 100);
       row('Baterija', '')(n >= 40 || b.charging ? 'ok' : 'warn', n >= 40 || b.charging ? `${n} %, dovoljno.` : `${n} %. Dopuni je dok ste u pubu ili ponesi punjač.`);

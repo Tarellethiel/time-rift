@@ -54,7 +54,7 @@ Nova verzija: u Cloudflare panelu otvori projekat, pa u podešavanjima ponovo ot
 
 ## Duh koji čeka
 
-Duh stoji na jednom mestu, lebdi i blago se ljuljuška. Kako mu prilaziš, postaje veći, a razgovor počinje kad mu priđeš.
+Duh staje na pod koji igrač pokaže telefonom i više se ne pomera sam: usidren je za prostor, a samo jedva primetno lebdi. Lice mu je oko visine očiju. U Test Mode-u narandžasti red na skeneru kaže da li radi ARCore ili rezerva. Kako mu prilaziš, postaje veći, a razgovor počinje kad mu priđeš.
 - **Android sa ARCore podrškom** (Google Play usluge za AR): telefon prati prostor, prepoznaje pod, a ako je ispred zid, duh stane bliže.
 - **Ostali telefoni**: igra prati okretanje i broji korake. Približavanje radi, ali je grublje.
 - **Premesti ga**: usmeri telefon u slobodan deo poda i klikni **Stavi ga ovde**. **Pozovi ga bliže**: duh dođe do tebe, za probu u sobi.
@@ -105,7 +105,7 @@ Tekstove menjaš u `config.js`. Kad promeniš zagonetku, proveri da su oba savet
 1. Posle svake stanice golub kaže kuda, koliko minuta i **„Telefon u džep, izvadi ga kad vidiš…“**. Dok je telefon u džepu, pregledač ne prati lokaciju i ne može da zazvoni, zato igrač prati orijentir, a ne ekran.
 2. Kad se igra opet otvori, lokacija se odmah osveži. Ako GPS greši, na manje od 150 m postoji dugme **Ovde sam, GPS greši**.
 3. **Stani ovde** kaže gde stati i kuda gledati, pa se tek onda pali kamera.
-4. Traženje traje najviše 15 sekundi. Posle toga se duh sam javi, a ako mu igrač ne prilazi, sam dođe.
+4. Traženje traje najviše 15 sekundi. Posle toga se duh sam javi, a ako mu igrač ne prilazi, igra podseti na dugme **Pozovi ga bliže**.
 
 Tekstovi su kod svake stanice u `config.js`: `walk`, `landmark` i `stand`. Napisani su po mapi i fotografijama, pa ih proveri na terenu.
 

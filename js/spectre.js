@@ -23,7 +23,7 @@ const Spectre = (() => {
       p.xz *= 1.0 + fold * k;
       // nagib normale zbog nabora, da se svetlo lomi po tkanini
       n = normalize(n - vec3(cos(a), 0.0, -sin(a)) * cos(w) * folds * k * 0.75);
-      p.x += sin(time * 0.9 + h * 3.5) * 0.045 * loose;
+      p.x += sin(time * 0.8 + h * 3.5) * 0.03 * loose;
       p.z += cos(time * 0.7 + h * 3.0) * 0.05 * loose;
       vec4 mv = modelViewMatrix * vec4(p, 1.0);
       vN = normalMatrix * n; vV = -mv.xyz; vH = h; vA = a; vF = fold;
@@ -267,8 +267,8 @@ const Spectre = (() => {
         const t = now / 1000 + this.phase;
         this.mats.forEach(m => { m.uniforms.time.value = t; });
         // Lebdi i blago se ljuljuška u mestu
-        this.root.position.set(Math.sin(t * 0.55) * 0.06, Math.sin(t * 0.85) * 0.07, 0);
-        this.root.rotation.set(Math.sin(t * 0.6 + 1) * 0.02, Math.sin(t * 0.35) * 0.12, Math.sin(t * 0.7) * 0.05);
+        this.root.position.set(Math.sin(t * 0.45) * 0.012, Math.sin(t * 0.7) * 0.025, 0);
+        this.root.rotation.set(Math.sin(t * 0.5 + 1) * 0.008, Math.sin(t * 0.3) * 0.05, Math.sin(t * 0.55) * 0.018);
         this.mist.forEach(m => {
           const { a, r, s } = m.userData, k = a + t * 0.12;
           m.position.set(Math.cos(k) * r * 1.5, 0.12 + Math.sin(t * 0.4 + a) * 0.06, Math.sin(k) * r);
