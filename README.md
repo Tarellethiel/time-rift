@@ -76,18 +76,22 @@ Ponavljanje: Test Mode, pa **Prolog na mojoj GPS lokaciji** (briše napredak i v
 
 | # | Stanica | Duh | Zadatak |
 |---|---|---|---|
-| 1 | Srpsko narodno pozorište | Majstor Ignjat i Leposava Uzdah | boja mermera, slova natpisa, izvinjenje, aplauz |
-| 2 | Katolička porta | Majstor Kalman | uspravi telefon ka tornju, prebroj satove |
-| 3 | Dunavska, kod ulaza u park | Sajdžija Teodor | najsmireniji odgovori |
-| 4 | Vladičanski dvor | Šegrt Toša | stih na diktafonu (98,4 MHz) |
-| 5 | Trg slobode | Kapetan Perica | lukovi trema na Gradskoj kući |
-| 6 | Škripa Pub | Baba Škripa | 10 sekundi mirno, pa zdravica i vaučer |
+| 1 | Srpsko narodno pozorište | Majstor Ignjat i Leposava Uzdah | bronzani pisac ispred zgrade, krempita, aplauz |
+| 2 | Katolička porta | Majstor Kalman | uspravi telefon ka tornju, natpis iznad portala |
+| 3 | Dunavska, kod ulaza u park | Sajdžija Teodor | staro ime ulice, zamena telefona, godina na firmi |
+| 4 | Vladičanski dvor | Šegrt Toša | stih na diktafonu, deo zgrade stariji od nje |
+| 5 | Trg slobode | Kapetan Perica | gvozdeni stražar na uglu Njegoševe |
+| 6 | Škripa Pub | Baba Škripa | reč od osvojenih slova, 10 sekundi mirno, zdravica i vaučer |
 
 Ruta je krug: kreće i završava se u Škripi, gde igrači dobiju link i odigraju prolog. Vazdušnom linijom ima oko 1,5 km, a peške računaj oko 2 km.
 
 **Tim:** jedan telefon, 1 do 4 igrača. Uloge su u `config.js`, deo `team`, i pomeraju se na svakoj stanici.
 
-Rešenja su proverena po fotografijama. Pre igrača ih prebroj na licu mesta: fasade se renoviraju, a drveće zaklanja.
+Tragovi su provereni samo u tekstovima. Pre igrača ih pogledaj na licu mesta, danju i uveče.
+
+**Reči:** u `config.js` zadatak sa `letters: true` traži reč. `answer` je rešenje, `accept` su drugi tačni odgovori, a `letter` je slovo koje posle zasvetli. Tih pet slova se slaže kod Babe Škripe (`tiles: true`), pa kad menjaš rešenje proveri i tu reč.
+**Detektor:** telefon drhti jače što je duh bliže, a gde nema vibracije čuje se ton. Gasi se sa `detector: null`.
+**Zamena telefona:** korak `swap` u Dunavskoj, samo za ekipe od dvoje i više.
 
 **Anegdota iz puba:** u `config.js`, kod reči `ANEGDOTA`, upiši priču u `lines: []`. Dok je prazno, igra taj deo preskače.
 Mirovanje kod Babe Škripe meri pokret telefona, ne zvuk, pa radi i u bučnom pubu.
@@ -101,7 +105,7 @@ Dodaci su u `config.js`, deo `extras`. Nijedan ne može da zaustavi igru, a gasi
 - **Sat bez kazaljki**: skriven na sredini Zmaj Jovine. Golub ga najavi pre polaska, pa je dovoljno jednom pogledati u telefon na pola ulice. Nosi bonus sekundu. Za pravu nalepnicu promeni `lat` i `lng`.
 - **Tajna lozinka**: isključena dok nema radnje. Upiši `lat`, `lng` i broj koji prodavac kaže (`answer`), pa `enabled: true`. Ako prodavac ne zna, igrač ima dugme za izlaz i svejedno dobija sekundu.
 
-**Golub doušnik** je pomoć kod zagonetki (dugme `?` ili „Pitaj goluba“). Nikad ne laže: prvi put kaže uvrnuto (`pigeon`), drugi put jasno (`hint`).
+**Golub doušnik** je pomoć kod zagonetki (dugme `?` ili „Pitaj goluba“). Nikad ne laže: prvi put kaže uvrnuto (`pigeon`), drugi put jasno (`hint`), a treći put rešenje.
 **Net ili AI**: kad se detalj ne vidi (mrak, sneg, skele), dugme ispod zagonetke otvara drugo pitanje, čiji odgovor se nađe pretragom. Važi isto kao rešena zagonetka.
 U `config.js` je to polje `web`.
 Tekstove menjaš u `config.js`. Kad promeniš zagonetku, proveri da su oba saveta i dalje tačna.

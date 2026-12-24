@@ -37,6 +37,8 @@ const App = (() => {
     [...$('progress').children].forEach((bar, i) => { bar.className = i < state.solved ? 'done' : i === state.solved ? 'now' : ''; });
     $('progress').setAttribute('aria-valuenow', state.solved);
     $('progress-text').textContent = `${seconds()}/${WHOLE} s`;
+    $('letters').replaceChildren(...STATIONS.map((s, i) => { const b = document.createElement('b'); b.textContent = i < state.solved ? Ghost.letter(s) : ''; return b; }));
+    $('letters').classList.toggle('hidden', !state.solved || !current());
     $('btn-test').classList.toggle('hidden', !CONFIG.allowTestMode);
     $('btn-test').setAttribute('aria-checked', state.test);
     $('test-panel').classList.toggle('hidden', !state.test);
@@ -194,6 +196,13 @@ const App = (() => {
     const debug = () => { if (live()) $('scan-debug').textContent = state.test ? AR.report() : ''; else clearInterval(timer); };
     const timer = setInterval(debug, 400); debug();
     let best = Infinity, since = performance.now();
+    // Detektor: puls je jači i češći što je duh bliže; ćuti dok se bira mesto i čim razgovor počne
+    let far = 0, near = 0;
+    const pulse = () => {
+      if (!live() || phase === 'met') return;
+      if (far && !aiming && !blind) navigator.vibrate ? Motion.buzz(Math.round(18 + 32 * near)) : Sound.tone(70 + 50 * near, 0, 0.12, 'sine', 0.12 + 0.18 * near);
+      setTimeout(pulse, 1500 - 900 * near);
+    };
     const status = text => { if ($('scan-status').textContent !== text) $('scan-status').textContent = text; };
 
     const meet = () => {
@@ -213,6 +222,8 @@ const App = (() => {
       tapped = byTouch;
       if (phase !== 'search' || !live()) return;
       phase = 'waiting';
+      const d = CONFIG.walking.detector;
+      if (d) { setTimeout(pulse, 1500); if (!state.felt) setTimeout(() => { if (live() && phase === 'waiting') { toast(navigator.vibrate ? d.vibrates : d.sounds); state.felt = true; save(); } }, 2500); }
       status('Otvaram procep…');
       $('reticle').classList.add('hidden');
       $('btn-simulate').disabled = true;
@@ -221,6 +232,7 @@ const App = (() => {
           onSide: s => { side = s; if (live() && !aiming && (phase === 'met' || s !== 'in')) status(SIDES[s]); },
           onRange: (d, talk) => {
             if (!live() || phase !== 'waiting' || aiming || blind) return;
+            far = Math.max(far, d); near = far - talk > 0.3 ? Math.min(1, Math.max(0, (far - d) / (far - talk))) : 0;
             if (d <= talk) return meet();
             // Duh se ne pomera sam. Posle 15 sekundi samo podseti na dugmad.
             if (d < best - 0.4) { best = d; since = performance.now(); }
@@ -458,5 +470,5 @@ const App = (() => {
   }
 
   document.addEventListener('DOMContentLoaded', init);
-  return { toast, get testing() { return state.test; }, get crew() { return state.crew; } };
+  return { toast, get testing() { return state.test; }, get crew() { return state.crew; }, get team() { return state.team; } };
 })();

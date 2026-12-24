@@ -94,9 +94,13 @@ const Motion = (() => {
     } catch { /* nema ga: ostaje deviceorientation */ }
   }
 
+  /* Kratko zadrhti, a da senzor pokreta to ne pročita kao korak ili trzaj */
+  let hush = 0;
+  function buzz(ms) { hush = performance.now() + ms + 60; navigator.vibrate(ms); }
+
   function countStep(e) {
     const g = e.accelerationIncludingGravity, r = e.rotationRate;
-    if (!g || g.x === null) return;
+    if (!g || g.x === null || performance.now() < hush) return;   // dok telefon sam drhti, merenje se preskače
     const force = Math.hypot(g.x, g.y, g.z);
     gravity += (force - gravity) * 0.05;
     const bump = force - gravity, turning = r && Math.hypot(r.alpha || 0, r.beta || 0, r.gamma || 0) > 90; // mahanje telefonom nije korak
@@ -365,5 +369,5 @@ const Motion = (() => {
       }
     });
   }
-  return { start, fov, register, pose, jolted, info };
+  return { buzz, start, fov, register, pose, jolted, info };
 })();
