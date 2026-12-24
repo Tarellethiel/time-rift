@@ -1,0 +1,95 @@
+/* Izgled: avionsko pismo i poštanske marke. Svaki park ima svoju boju (--park). */
+:root { --ink: #22315e; --soft: #56628a; --paper: #eef3ff; --red: #cf3421; --blue: #2f6fd6; --sky: #6cc5f0; --park: #ffc83a;
+  --head: "Grandstander", system-ui, sans-serif; --body: "Andika", system-ui, sans-serif;
+  --air: repeating-linear-gradient(-55deg, var(--red) 0 14px, #fff 14px 26px, var(--blue) 26px 40px, #fff 40px 52px); }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: var(--sky); color: var(--ink); font: 400 18px/1.45 var(--body); }
+h1, h2, p, ul, fieldset { margin: 0; padding: 0; border: 0; }
+h1, h2, legend, button, .stamp { font-family: var(--head); }
+h1 { font-size: 46px; line-height: 1; font-weight: 800; } h2 { font-size: 26px; line-height: 1.15; font-weight: 800; }
+button { font-size: 19px; font-weight: 700; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+[hidden] { display: none !important; }
+.screen { position: fixed; inset: 0; height: 100dvh; overflow-y: auto; padding: max(14px, env(safe-area-inset-top)) 18px max(20px, calc(env(safe-area-inset-bottom) + 12px)); display: flex; flex-direction: column; gap: 14px; }
+.android .screen { padding-bottom: 64px; }          /* sistemska dugmad ne smeju da prekriju naša */
+.screen > * { width: 100%; max-width: 520px; margin-inline: auto; flex-shrink: 0; }
+.paper { background: var(--paper); } .tint { background: var(--park); }
+.paper::before, .sheet::before, .card::before, dialog::before { content: ""; display: block; height: 10px; background: var(--air); }
+.paper { padding-top: 0; } .paper::before { margin: 0 -18px; width: calc(100% + 36px); max-width: none; flex-shrink: 0; height: calc(10px + env(safe-area-inset-top)); }
+
+.main { display: block; width: 100%; min-height: 58px; padding: 10px 18px; border-radius: 16px; background: var(--red); color: #fff; font-size: 21px; box-shadow: 0 4px 0 #8f2013; }
+.main:active { transform: translateY(4px); box-shadow: none; } .main:disabled { opacity: .55; }
+.ghost { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 50px; border-radius: 16px; border: 2.5px solid var(--ink); color: var(--ink); font: 700 18px var(--head); text-decoration: none; margin-top: 12px; }
+.text { min-height: 44px; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.chip { min-height: 44px; padding: 6px 16px; border-radius: 22px; background: #fff; font-size: 16px; }
+.small { font-size: 15px; color: var(--soft); } .lead { font-size: 18px; }
+.warn { background: #ffe3a0; border-radius: 12px; padding: 10px 14px; font-size: 15px; margin-top: 10px; }
+
+/* Uvod */
+#s-intro { padding: 0; gap: 0; background: linear-gradient(var(--sky), #a9e0fa 60%); }
+.sky { flex: 1 1 200px !important; min-height: 190px; max-width: none !important; position: relative; overflow: hidden; }
+.sky::before { content: ""; position: absolute; left: -20%; right: -20%; bottom: -150px; height: 210px; border-radius: 50%; background: #69b84f; }
+#hero { position: absolute; left: 50%; bottom: 0; height: min(100%, 340px); aspect-ratio: 1.15; transform: translateX(-50%); }
+.sheet { background: #fff; padding: 0 20px max(18px, env(safe-area-inset-bottom)); position: relative; } .android .sheet { padding-bottom: 64px; }
+.sheet { max-width: none !important; } .sheet > * { max-width: 520px; margin-inline: auto; } .sheet::before { max-width: none; margin: 0 -20px 18px; }
+.sheet .lead { margin-top: 8px; } .sheet .main { margin-top: 14px; } .sheet .main + .small { margin-top: 14px; text-align: center; }
+fieldset { margin-top: 18px; min-width: 0; }
+legend { font-weight: 700; font-size: 20px; margin: 0 0 8px; padding: 0; }
+#groups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#groups button { border: 2.5px solid #c5cfea; border-radius: 14px; padding: 10px 2px; font-size: 16px; line-height: 1.2; background: #fff; }
+#groups small { display: block; font: 400 14px var(--body); color: var(--soft); }
+#groups [aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; } #groups [aria-pressed=true] small { color: #d5dcf5; }
+#group-note { min-height: 22px; margin-top: 8px; }
+
+/* Parkovi */
+.bar { display: flex; align-items: center; gap: 12px; min-height: 48px; } .bar h2 { flex: 1; }
+.back { width: 48px; height: 48px; border-radius: 50%; background: #fff; font-size: 24px; flex: none; }
+#map { height: 30vh; min-height: 180px; border-radius: 16px; background: #d5e6c8; z-index: 0; font-family: var(--body); }
+.pin { width: 38px; height: 38px; border-radius: 50% 50% 50% 4px; rotate: -45deg; background: var(--c); border: 3px solid var(--ink); } .pin span { display: grid; place-items: center; height: 100%; rotate: 45deg; font: 800 16px var(--head); color: var(--ink); }
+.me { width: 20px; height: 20px; border-radius: 50%; background: var(--red); border: 4px solid #fff; box-shadow: 0 1px 5px #0006; }
+#parks { list-style: none; display: grid; gap: 10px; }
+#parks button { width: 100%; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; text-align: left; background: #fff; border-radius: 16px; padding: 12px 16px 12px 24px; position: relative; overflow: hidden; }
+#parks button::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 12px; background: var(--park); }
+#parks small { font: 400 15px var(--body); color: var(--soft); grid-row: 2; }
+#parks .count { grid-row: 1 / 3; grid-column: 2; font-size: 20px; } #parks .full { background: var(--ink); color: #fff; padding: 4px 12px; border-radius: 12px; font-size: 16px; }
+footer { display: flex; justify-content: space-between; gap: 12px; color: var(--soft); }
+
+/* Brzić priča */
+.talk { display: flex; align-items: center; gap: 14px; } .talk img { width: 104px; height: 104px; object-fit: contain; flex: none; margin: 0 -4px 0 -10px; }
+.talk p { position: relative; flex: 1; background: #fff; border-radius: 18px; padding: 12px 16px; } .talk p::before { content: ""; position: absolute; left: -11px; top: 50%; border: 8px solid transparent; border-right-color: #fff; border-left: 0; border-width: 8px 12px 8px 0; }
+.talk.big p { font-size: 20px; }
+.card { background: #fff; border-radius: 4px; padding: 0 18px 20px; } .card::before, dialog::before { margin: 0 -18px 16px; }
+#task-text { font-size: 22px; line-height: 1.4; font-weight: 700; } #task-body { margin-top: 18px; }
+.care { font-size: 15px; padding-left: 14px; border-left: 4px solid var(--ink); }
+#s-park .main, #s-park .ghost { margin-top: 0; } #park-gate { display: grid; gap: 12px; } #park-gate p { font-size: 17px; }
+.clock { font: 800 88px/1 var(--head); text-align: center; font-variant-numeric: tabular-nums; } .state { text-align: center; min-height: 27px; }
+input { width: 100%; min-height: 58px; font: 700 24px var(--head); text-transform: uppercase; color: var(--ink); text-align: center; border: 2.5px solid var(--ink); border-radius: 14px; margin-bottom: 12px; background: #fff; }
+.answer { font-size: 17px; min-height: 26px; margin-bottom: 10px; }
+.swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; } .swatches button { height: 72px; border-radius: 16px; background: var(--c); color: #fff; font-size: 15px; align-content: end; padding-bottom: 8px; } .swatches .dark { color: var(--ink); }
+
+/* Marke: nazubljena ivica je maska */
+.stamps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; padding: 14px; background: #fff; border-radius: 4px; } .stamps > * { grid-column: span 2; } .stamps > :nth-child(4) { grid-column: 2 / span 2; }
+.stamp { display: block; width: 100%; aspect-ratio: .82; padding: 9%; background: #fff; position: relative; filter: drop-shadow(0 1px 2px #22315e66); }
+.stamp i { position: absolute; inset: 0; background: #fff; --r: 4px; --s: 12px;
+  --m: linear-gradient(#000 0 0) center / calc(100% - var(--s)) calc(100% - var(--s)) no-repeat, radial-gradient(circle var(--r), #0000 98%, #000) calc(var(--s) / -2) calc(var(--s) / -2) / var(--s) var(--s) round; -webkit-mask: var(--m); mask: var(--m); }
+.stamp { background: none; } .stamp b { position: relative; display: flex; flex-direction: column; height: 100%; background: var(--park); overflow: hidden; }
+.stamp img { flex: 1; min-height: 0; width: 100%; object-fit: contain; } .stamp em { font: 700 10px/1 var(--head); display: flex; justify-content: space-between; padding: 5px 6px 0; }
+.stamp.big { width: 250px; margin: 0 auto; } .stamp.big i { --r: 6px; --s: 19px; } .stamp.big em { font-size: 16px; padding: 10px 12px 0; }
+.empty { aspect-ratio: .82; border: 2.5px dashed #b9c4e4; border-radius: 6px; display: grid; place-items: center; font: 800 26px var(--head); color: #8591b8; } .empty.now { border-color: var(--red); color: var(--red); }
+.fresh { animation: press .5s cubic-bezier(.2, 1.4, .4, 1); } @keyframes press { from { transform: scale(2.2) rotate(-14deg); opacity: 0; } }
+
+/* Kamera */
+#s-cam { padding: 0; background: linear-gradient(var(--sky), var(--park)); overflow: hidden; display: block; }
+#video, #scene { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; } #video.off { visibility: hidden; }
+.cam-top { position: absolute; top: 0; left: 0; right: 0; max-width: none !important; padding: max(14px, env(safe-area-inset-top)) 14px 0; display: flex; gap: 10px; align-items: flex-start; }
+#cam-text { flex: 1; background: #fff; border-radius: 16px; padding: 12px 16px; font-weight: 700; line-height: 1.3; } #cam-close { width: 50px; height: 50px; border-radius: 50%; background: #fff; flex: none; }
+.cam-low { position: absolute; bottom: 0; left: 0; right: 0; max-width: none !important; padding: 0 18px max(24px, env(safe-area-inset-bottom)); } .android .cam-low { padding-bottom: 68px; }
+#target { position: absolute; left: 50%; top: 48%; width: 190px !important; height: 190px; translate: -50% -50%; margin: 0; } #target circle { fill: none; stroke: #fff; stroke-width: 9; } #fill { stroke: var(--red) !important; stroke-width: 13 !important; stroke-dasharray: 0 100; rotate: -90deg; transform-origin: center; stroke-linecap: butt; }
+#arrow { position: absolute; left: 50%; top: 48%; width: 92px !important; height: 92px; margin: -46px 0 0 -46px; border-radius: 50%; background: var(--red); color: #fff; font-size: 46px; display: grid; place-items: center; box-shadow: 0 0 0 5px #fff; }
+
+/* Nađeno */
+#s-found { justify-content: space-between; text-align: center; } .found { margin-block: auto !important; display: grid; gap: 14px; justify-items: center; } #found-done { font-size: 20px; }
+dialog { border: 0; border-radius: 4px; padding: 0 18px 18px; width: min(92vw, 400px); color: var(--ink); text-align: center; overflow: hidden; } dialog::backdrop { background: #22315ecc; } dialog > * + * { margin-top: 12px; }
+#toast { position: fixed; left: 50%; bottom: 90px; translate: -50% 0; background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 14px; width: max-content; max-width: 88vw; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; } #toast.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .fresh { animation: none; } }
+@media (max-height: 700px) { h1 { font-size: 38px; } .sky { min-height: 150px; } }

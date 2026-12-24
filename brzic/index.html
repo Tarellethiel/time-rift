@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+  <meta charset="utf-8">
+  <script>if (/Android/.test(navigator.userAgent)) document.documentElement.classList.add('android')</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#6cc5f0">
+  <title>Puž Brzić: Rasuta torba</title>
+  <meta name="description" content="Potraga po novosadskim parkovima za decu i roditelje. Bez instalacije.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='14' cy='15' r='11' fill='%23e5432e'/><path d='M14 15a3 3 0 1 1 3 3 6 6 0 1 1-6-6' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/><path d='M3 27h25' stroke='%2322315e' stroke-width='4' stroke-linecap='round'/></svg>">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="vendor/leaflet.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- UVOD -->
+  <section id="s-intro" class="screen">
+    <div class="sky"><canvas id="hero" aria-hidden="true"></canvas></div>
+    <div class="sheet">
+      <h1>Puž Brzić</h1>
+      <p class="lead">Najbrži poštar u parku je pocepao torbu. Paketi su se rasuli po celom gradu. Pomozite mu da ih skupi!</p>
+      <fieldset><legend>Ko danas igra?</legend><div id="groups"></div></fieldset>
+      <p id="group-note" class="small" aria-live="polite"></p>
+      <button id="go" class="main">Krećemo</button>
+      <p class="small">Telefon drži odrasla osoba. Igra ne traži imena i ne čuva slike.</p>
+      <p id="warn" class="warn" hidden></p>
+    </div>
+  </section>
+
+  <!-- PARKOVI -->
+  <section id="s-home" class="screen paper" hidden>
+    <header class="bar"><h2>Kuda danas?</h2><button id="who" class="chip"></button></header>
+    <div id="map" aria-label="Mapa parkova"></div>
+    <ul id="parks"></ul>
+    <footer><button id="proba" class="text" role="switch" aria-checked="false"></button><button id="reset" class="text">Obriši ceo album</button></footer>
+  </section>
+
+  <!-- PARK I ALBUM -->
+  <section id="s-park" class="screen tint" hidden>
+    <header class="bar"><button class="back" data-to="home" aria-label="Nazad na parkove">←</button><h2 id="park-name"></h2></header>
+    <div class="talk"><img data-snail alt=""><p id="park-say"></p></div>
+    <div id="park-stamps" class="stamps"></div>
+    <div id="park-gate"></div>
+    <p id="park-care" class="care"></p>
+  </section>
+
+  <!-- ZADATAK -->
+  <section id="s-task" class="screen tint" hidden>
+    <header class="bar"><button class="back" data-to="park" aria-label="Nazad na park">←</button><h2 id="task-title"></h2><button id="read" class="chip" hidden>Pročitaj</button></header>
+    <div class="talk big"><img data-snail alt=""><p id="task-say"></p></div>
+    <div class="card"><p id="task-text"></p><div id="task-body"></div></div>
+    <button id="skip" class="text" hidden>Proba: preskoči zadatak</button>
+  </section>
+
+  <!-- KAMERA: boja, pogled uvis i hvatanje paketa -->
+  <section id="s-cam" class="screen" hidden>
+    <video id="video" autoplay muted playsinline></video>
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <div id="target" aria-hidden="true"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="92"/><circle id="fill" cx="100" cy="100" r="92" pathLength="100"/></svg></div>
+    <div id="arrow" aria-hidden="true">➜</div>
+    <div class="cam-top"><p id="cam-text" aria-live="polite"></p><button id="cam-close" aria-label="Zatvori kameru">✕</button></div>
+    <div class="cam-low"><button id="cam-go" class="main"></button></div>
+  </section>
+
+  <!-- NAĐEN PAKET -->
+  <section id="s-found" class="screen tint" hidden>
+    <div class="found"><p id="found-done"></p><div id="found-stamp"></div><h2 id="found-name"></h2><p id="found-story" class="lead"></p></div>
+    <button id="stick" class="main">Zalepi u album</button>
+  </section>
+
+  <dialog id="look"><div id="look-stamp"></div><h2 id="look-name"></h2><p id="look-story" class="lead"></p><button class="main">Zatvori</button></dialog>
+  <dialog id="ask"><h2 id="ask-title"></h2><p id="ask-text"></p><button id="ask-yes" class="main"></button><button id="ask-no" class="ghost">Ne, ostavi</button></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="vendor/leaflet.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/motion.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
