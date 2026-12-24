@@ -41,13 +41,20 @@ button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-colo
 .switch[aria-checked="true"] i::after { transform: translateX(20px); background: var(--dev); }
 
 /* ---------- Uvod: pukotina u vremenu ---------- */
-.rift-tear { position: absolute; inset: 0; background: radial-gradient(60% 34% at 58% 26%, #0f4a45 0, transparent 100%); }
+.rift-tear { position: absolute; inset: 0; background: radial-gradient(60% 34% at 76% 22%, #0f4a45 0, transparent 100%); }
 .rift-tear::before, .rift-tear::after {
   content: ""; position: absolute; top: 0; left: 0; right: 0; height: 43%;
   clip-path: polygon(66% 0, 60% 17%, 67% 25%, 53% 46%, 61% 55%, 47% 78%, 51% 82%, 41% 100%, 46% 81%, 41% 77%, 53% 56%, 46% 46%, 60% 26%, 53% 17%, 62% 0);
   background: var(--rift); animation: tear 5s ease-in-out infinite;
 }
-.rift-tear::before { filter: blur(22px); transform: scaleX(1.5); opacity: .8; }
+.rift-tear::before { filter: blur(22px); opacity: .8; }
+.rift-tear::before, .rift-tear::after { transform: translateX(21%); }   /* desno od naslova */
+/* Uvod se skroluje kad ne stane; auto margina ga drži dole, a da vrh nikad ne pobegne iznad ekrana */
+.intro-scroll { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; }
+.intro-text { position: relative; }
+/* Ispod teksta munja samo tinja, da se slova čitaju */
+.intro-text::before { content: ""; position: absolute; z-index: -1; inset: -26px -100vw -100vh; background: linear-gradient(transparent, rgba(7,16,18,.84) 28px); pointer-events: none; }
+.intro-body { position: relative; z-index: 0; margin-top: auto; flex: none; overflow: clip; }
 @keyframes tear { 0%, 100% { opacity: 1; } 46% { opacity: .85; } 48% { opacity: .3; } 50% { opacity: 1; } 53% { opacity: .5; } 56% { opacity: .95; } }
 
 .scanlines { position: absolute; inset: 0; pointer-events: none; z-index: 3;
