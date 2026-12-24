@@ -2,7 +2,7 @@
 <html lang="sr-Latn">
 <head>
   <meta charset="utf-8">
-  <meta name="game-version" content="92ed7dfd80">
+  <meta name="game-version" content="389b836fd7">
   <script>
     /* Dodaje tools/objavi.py: ako je telefon otvorio staru verziju iz keša, osveži jednom. */
     fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => {
@@ -39,7 +39,7 @@
       --font-ghost: "Spectral", Georgia, serif;
     }
   </style>
-  <link rel="stylesheet" href="css/style.css?v=cd1eee7bb7">
+  <link rel="stylesheet" href="css/style.css?v=4d35421063">
 </head>
 <body class="bg-void text-bone font-sans">
 
@@ -89,6 +89,7 @@
         <div id="progress" class="flex-1 grid grid-flow-col auto-cols-fr gap-1.5" role="progressbar" aria-label="Napredak" aria-valuemin="0" aria-valuenow="0"></div>
         <span id="progress-text" class="font-semibold tabular-nums"></span>
       </div>
+      <div id="letters" class="hidden" aria-label="Slova koja svetle"></div>
       <div id="test-panel" class="hidden mt-3 text-sm text-dev">
         <details id="test-stops">
           <summary>Stigla sam na… izaberi tačku</summary>
@@ -200,17 +201,17 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
-  <script src="js/config.js?v=91a395e1f1"></script>
+  <script src="js/config.js?v=a3079bb8a3"></script>
   <script src="js/audio.js?v=8c816e5342"></script>
   <script src="js/map.js?v=bc35beccd1"></script>
   <script src="js/human.js?v=cf8f3e29b7"></script>
   <script src="js/spectre.js?v=8a4433b580"></script>
-  <script src="js/motion.js?v=8c98969e09"></script>
+  <script src="js/motion.js?v=49737fabf3"></script>
   <!-- isključeno, vidi README: <script src="js/photo.js"></script> -->
   <script src="js/ar.js?v=d9d8e11cd4"></script>
-  <script src="js/ghost.js?v=0f653d35d2"></script>
+  <script src="js/ghost.js?v=958e5e65fb"></script>
   <script src="js/voucher.js?v=7d10ce2d12"></script>
   <script src="js/certificate.js?v=b04f342ecf"></script>
-  <script src="js/app.js?v=518ab292a5"></script>
+  <script src="js/app.js?v=a3b54a9d81"></script>
 </body>
 </html>

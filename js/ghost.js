@@ -120,16 +120,38 @@ const Ghost = (() => {
   /* Drugi put do rešenja: golub postavi pitanje za net ili AI. Tačan odgovor važi isto kao rešena zagonetka. */
   function web(p, next) {
     const c = CONFIG.pigeon;
-    code({ type: 'code', ...p.web, question: `${c.webLead} ${p.web.question}`, wrong: c.webWrong, back: () => code(p, next) }, () => speak([c.webDone], next));
+    code({ type: 'code', ...p.web, question: `${c.webLead} ${p.web.question}`, wrong: c.webWrong, back: () => code(p, next) }, () => speak([c.webDone], () => glow(p, next, true)));
   }
 
-  /* Golub doušnik: prvi savet je uvrnut, svaki sledeći jasan. Vraća funkciju koja ga pita. */
+  /* Posle rešene reči jedno slovo ostane da svetli. Čemu služi, sazna se tek u Škripi. */
+  const letter = station => { const s = station.steps.find(s => s.letter >= 0); return s ? s.answer[s.letter] : ''; };
+  function glow(p, next, hidden = false) {
+    if (!(p.letter >= 0)) return next();
+    $('ghost-body').innerHTML = '<p class="glow" aria-hidden="true"></p><p class="ghost-line text-center" style="min-height:0"></p><button class="btn-main mt-3">Dalje</button>';
+    const [word, line, button] = $('ghost-body').children;
+    word.append(...[...p.answer].map((ch, i) => { const b = document.createElement(i === p.letter ? 'b' : 'span'); b.textContent = i === p.letter || !hidden ? ch : '·'; return b; }));
+    line.textContent = `Slovo ${p.answer[p.letter]} ne prestaje da svetli.`;
+    button.onclick = next;
+  }
+
+  /* Telefon prelazi u druge ruke; za jednog igrača se preskače */
+  function swap(p, next) {
+    if (App.team < 2) return next();
+    navigator.vibrate?.(60);
+    speak([p.line], () => { if (!AR.tracking) AR.recenter(); speak([p.done], next); }, p.button);   // novi igrač gleda na drugu stranu
+  }
+
+  /* Poređenje reči: bez kvačica, razmaka i razlike između ćirilice i latinice */
+  const CYRILLIC = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', ђ: 'dj', е: 'e', ж: 'z', з: 'z', и: 'i', ј: 'j', к: 'k', л: 'l', љ: 'lj', м: 'm', н: 'n', њ: 'nj', о: 'o', п: 'p', р: 'r', с: 's', т: 't', ћ: 'c', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'c', џ: 'dz', ш: 's' };
+  const plain = text => [...text.toLowerCase()].map(c => CYRILLIC[c] ?? c).join('').replace(/đ/g, 'dj').normalize('NFD').replace(/[^a-z0-9]/g, '');
+
+  /* Golub doušnik: prvi savet je uvrnut, drugi jasan, a treći je rešenje. Vraća funkciju koja ga pita. */
   let introduced = false;
   function pigeon(p, reply, extra = '') {
     let asked = 0;
     return () => {
-      const { name, intro, plain } = CONFIG.pigeon, first = p.pigeon && !asked++;
-      const words = (introduced ? '' : intro + ' ') + (first ? p.pigeon : `${plain} ${p.hint}`) + (App.testing ? extra : '');
+      const c = CONFIG.pigeon, { name, intro } = c, step = asked++ + (p.pigeon ? 0 : 1);
+      const words = (introduced ? '' : intro + ' ') + (step === 0 ? p.pigeon : step > 1 && p.answer ? `${c.reveal} ${p.answer}.` : `${c.plain} ${p.hint}`) + (App.testing ? extra : '');
       introduced = true; Sound.coo();
       reply.innerHTML = `<span class="pigeon">${portrait({ color: 'var(--accent)', ghost: { portrait: 'pigeon' } })}<span></span></span>`;
       reply.querySelector('.pigeon > span').textContent = `${name}: ${words}`;
@@ -137,30 +159,37 @@ const Ghost = (() => {
     };
   }
 
-  /* Upiši broj; kod vrste evp prvo treba uhvatiti šapat */
+  /* Upiši broj ili reč (letters), ili složi reč od osvojenih slova (tiles); kod vrste evp prvo treba uhvatiti šapat */
   function code(p, next) {
-    const body = $('ghost-body');
+    const body = $('ghost-body'), words = p.letters || p.tiles, right = [p.answer, ...(p.accept || [])].map(plain);
+    const special = { '⌫': ' aria-label="Obriši"', '?': ' aria-label="Pomoć"' }, key = k => `<button type="button" data-key="${k}"${special[k] || ''}>${k}</button>`;
+    const pad = p.tiles ? `<div class="keypad tiles">${CONFIG.stations.map(letter).filter(Boolean).map((l, i) => `<button type="button" data-key="${l}" data-tile="${i}">${l}</button>`).join('')}${key('⌫')}${key('?')}</div>`
+      : p.letters ? `<div class="keypad letters">${['ERTZUIOP', 'ASDFGHJKL', '?CVBNM⌫'].map(row => `<div>${[...row].map(key).join('')}</div>`).join('')}</div>`
+      : `<div class="keypad">${[1, 2, 3, 4, 5, '⌫', 6, 7, 8, 9, 0, '?'].map(key).join('')}</div>`;
+    const limit = p.letters ? 20 : p.answer.length;
     body.innerHTML = `${p.type === 'evp' ? evpMarkup() : ''}
-      <p class="ghost-line mt-3" style="min-height:0"></p>
+      <p class="ghost-line mt-3${p.question.length > 120 ? ' long' : ''}" style="min-height:0"></p>
       <form class="mt-3" autocomplete="off">
-        <input class="code-input" inputmode="none" maxlength="${p.answer.length}" aria-label="Šifra">
+        <input class="code-input${words ? ' word' : ''}" inputmode="none" autocapitalize="characters" spellcheck="false" maxlength="${limit}" aria-label="${words ? 'Reč' : 'Šifra'}"${p.tiles ? ' readonly' : ''}>
         <p class="ghost-reply" aria-live="polite"></p>
-        <div class="keypad">${[1, 2, 3, 4, 5, '⌫', 6, 7, 8, 9, 0, '?'].map(k => `<button type="button" data-key="${k}"${k === '⌫' ? ' aria-label="Obriši"' : k === '?' ? ' aria-label="Pomoć"' : ''}>${k}</button>`).join('')}</div>
-        <button class="btn-main mt-2">Proveri šifru</button>${p.giveUp ? '<button type="button" class="btn-ghost mt-2" data-give-up></button>' : ''}
+        ${pad}
+        <button class="btn-main mt-2">${words ? 'Proveri reč' : 'Proveri šifru'}</button>${p.giveUp ? '<button type="button" class="btn-ghost mt-2" data-give-up></button>' : ''}
       </form>`;
     const input = body.querySelector('.code-input'), reply = body.querySelector('.ghost-reply');
     body.querySelector('.ghost-line').textContent = p.question;
-    input.placeholder = '•'.repeat(p.answer.length);
-    input.oninput = () => { input.value = input.value.replace(/\D/g, ''); input.classList.remove('bad'); };
+    input.placeholder = p.letters ? 'Upiši reč' : '•'.repeat(p.answer.length);
+    input.oninput = () => { input.value = p.letters ? input.value.toUpperCase() : input.value.replace(/\D/g, ''); input.classList.remove('bad'); };
     let misses = 0, asked = false;
     const ask = pigeon(p, reply, ` (Test: ${p.answer})`);
+    const used = [], free = () => used.splice(0).forEach(b => { b.disabled = false; });
     // Sopstvena tastatura: sistemska bi prekrila duha i ne radi pouzdano u ARCore prikazu
     body.querySelector('.keypad').onclick = e => {
       const key = e.target.dataset.key;
       if (!key) return;
       if (key === '?') { asked = true; ask(); return; }
-      if (input.classList.contains('bad')) { input.value = ''; input.classList.remove('bad'); }
-      input.value = key === '⌫' ? input.value.slice(0, -1) : (input.value + key).slice(0, p.answer.length);
+      if (input.classList.contains('bad')) { input.value = ''; free(); input.classList.remove('bad'); if (key === '⌫') return; }
+      if (p.tiles) { if (key === '⌫') { const b = used.pop(); if (b) b.disabled = false; } else { e.target.disabled = true; used.push(e.target); } }
+      input.value = key === '⌫' ? input.value.slice(0, -1) : (input.value + key).slice(0, limit);
     };
     // Otvaranje pretrage ne gubi zagonetku: ostaje otvorena dok se igrač ne vrati
     if (p.web || p.back) {
@@ -176,15 +205,17 @@ const Ghost = (() => {
 
     body.querySelector('form').onsubmit = e => {
       e.preventDefault();
-      if (input.value === p.answer) {
+      const typed = plain(input.value), near = Object.keys(p.almost || {}).find(k => typed.includes(k));
+      if (words ? right.some(r => typed.includes(r)) : typed === right[0]) {
         Sound.silence(); Sound.right(); input.blur();
-        next();
+        glow(p, next);
       } else if (!input.value) {
         reply.textContent = 'Prazno polje. Hrabro, ali netačno.';
       } else {
         Sound.wrong();
-        reply.textContent = p.wrong[misses++ % p.wrong.length] + (misses > 1 && !asked ? ' ' + CONFIG.pigeon.nudge : '');
+        reply.textContent = near ? p.almost[near] : p.wrong[misses++ % p.wrong.length] + (misses > 1 && !asked ? ' ' + CONFIG.pigeon.nudge : '');
         input.classList.remove('bad'); void input.offsetWidth; input.classList.add('bad');
+        if (p.tiles) setTimeout(() => { if (input.classList.contains('bad')) { input.value = ''; free(); input.classList.remove('bad'); } }, 900);   // slova se sama vrate
       }
     };
     $('ghost-sheet').scrollTop = 0;
@@ -352,8 +383,8 @@ const Ghost = (() => {
     tune();
   }
 
-  const ACTS = { talk, choose, code, evp: code, level, guest, applause, still, anecdote, party, photo };
+  const ACTS = { swap, talk, choose, code, evp: code, level, guest, applause, still, anecdote, party, photo };
 
   function dismiss() { stopActs(); cut(); $('ar-stage').classList.remove('quake'); if (typeof Photo !== 'undefined') Photo.close(); Sound.silence(); $('ghost-sheet').classList.add('hidden'); $('ghost-body').innerHTML = ''; $('screen-scan').append($('ghost-sheet')); }
-  return { meet, prologue, visit, note, portrait, dismiss };
+  return { letter, meet, prologue, visit, note, portrait, dismiss };
 })();

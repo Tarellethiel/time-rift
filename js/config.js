@@ -29,11 +29,12 @@ const CONFIG = {
      Gradu fali 60 sekundi: svaka stanica vraća po 10. Dodaci (extras) nose bonus sekunde. */
   secondsPerStation: 10,
 
-  /* Pomoć kod zagonetki (dugme ? ili „Pitaj goluba“). Golub nikad ne laže: prvo kaže uvrnuto (pigeon), pa pravo (hint). */
+  /* Pomoć kod zagonetki (dugme ? ili „Pitaj goluba“). Golub nikad ne laže: prvo kaže uvrnuto (pigeon), pa jasno (hint), a na treće pitanje i rešenje, da niko ne ostane zaglavljen. */
   pigeon: {
     name: 'Golub doušnik',
     intro: 'Ne lažem nikad. Samo gledam odozgo, pa mi sve izgleda drugačije.',   // kaže samo prvi put
     plain: 'Dobro, evo za one bez krila:',                                       // ispred svakog jasnog saveta (hint)
+    reveal: 'Dobro. Nisi ovo čuo od mene, nego sa simsa:',                       // treći put kaže rešenje
     nudge: 'Golub doušnik ti namiguje. Klikni ?',
     // Drugi put do rešenja, kad se detalj ne vidi (mrak, sneg, skele): pitanje za pretragu ili AI, polje web kod zadatka
     webButton: 'Ne vidi se? Pitaj net ili AI',
@@ -128,9 +129,9 @@ const CONFIG = {
      Jedan telefon, 1 do 4 igrača. Uloge se pomeraju na svakoj stanici, pa svako drži telefon.
      Ključ je broj igrača; za jednog igrača nema uloga. */
   team: {
-    2: [['Medijum', 'drži telefon i čita naglas'], ['Oko i Arhivar', 'gleda grad, broji i pamti']],
-    3: [['Medijum', 'drži telefon'], ['Oko', 'gleda grad i broji, bez ekrana'], ['Arhivar', 'čita naglas, traži na netu kad golub dozvoli']],
-    4: [['Medijum', 'drži telefon'], ['Oko', 'gleda grad i broji, bez ekrana'], ['Arhivar', 'pamti, traži na netu kad golub dozvoli'], ['Živi svedok', 'čita duhove naglas, glumi po želji']]
+    2: [['Medijum', 'drži telefon i čita naglas'], ['Oko i Arhivar', 'gleda grad, čita natpise i pamti']],
+    3: [['Medijum', 'drži telefon'], ['Oko', 'gleda grad i traži trag, bez ekrana'], ['Arhivar', 'čita naglas, traži na netu kad golub dozvoli']],
+    4: [['Medijum', 'drži telefon'], ['Oko', 'gleda grad i traži trag, bez ekrana'], ['Arhivar', 'pamti, traži na netu kad golub dozvoli'], ['Živi svedok', 'čita duhove naglas, glumi po želji']]
   },
 
   /* ---------------- HOD ----------------
@@ -139,13 +140,19 @@ const CONFIG = {
   walking: {
     metersPerMinute: 60,     // sa vijuganjem i gužvom, po vazdušnoj liniji
     hereRadius: 150,         // na koliko metara se javlja dugme „Ovde sam“, ako GPS greši
-    searchSeconds: 15        // posle toliko traženja duh se sam javi
+    searchSeconds: 15,       // posle toliko traženja duh se sam javi
+    // Detektor: telefon zadrhti jače i češće što je duh bliže. Bez vibracije (iPhone) isto radi dubok ton. null = isključeno.
+    detector: { vibrates: 'Telefon drhti. Što je duh bliže, drhti jače.', sounds: 'Telefon kuca. Što je duh bliže, kuca brže.' }
   },
 
   /* ---------------- STANICE ----------------
      Svaka stanica: intro (replike), steps (zadaci, redom), outro (poslednja replika).
-     Vrste zadataka: choose (izbor odgovora), code (upiši broj), evp (diktafon + broj),
+     Vrste zadataka: choose (izbor odgovora), code (upiši broj, a sa letters: true reč), evp (diktafon + broj ili reč),
+     swap (telefon uzima neko drugi, samo za ekipe od dvoje i više),
      level (uspravi telefon ka tornju), guest (dolazi još jedan duh), applause (aplauz),
+     REČI: answer je rešenje, accept su drugi tačni odgovori, almost su replike za čest pogrešan put.
+     Kvačice, velika slova, razmaci i ćirilica se ne gledaju. letter je redni broj slova (od 0) koje zasvetli
+     i ostane igraču. Ta slova se slažu u Škripi: ako menjaš rešenje, proveri da reč na kraju i dalje može da se složi.
      talk (replike), still (stoj mirno), anecdote (priča), party (zdravica svih duhova), photo (fotografija ekipe). */
   stations: [
     /* ---------------- STANICA 1 ---------------- */
@@ -156,7 +163,7 @@ const CONFIG = {
       targetIndex: 0,
       walk: 'Iz Škripe idi ka Pozorišnom trgu. Na prelazu gledaj semafor, ne duhove.',
       landmark: 'bele zgrade sa širokim stepenicama',
-      stand: 'Stani na ravno ispred stepenica, ne na njih. Gledaj ka natpisu iznad ulaza.',
+      stand: 'Stani na ravno ispred stepenica, ne na njih. Pogledaj ko još stoji ispred zgrade.',
       distance: 4,
       model: null, modelScale: 1, modelPosition: '0 0 0',
       scanHint: 'Stani ispred pozorišta, licem ka ulazu, i potraži trag.',
@@ -168,30 +175,23 @@ const CONFIG = {
         'Bina melje vreme i statiste bez razlike. Pomozi mi da je zaustavim pre trećeg čina. Treći čin niko ne preživi.'
       ],
       steps: [
-        { type: 'choose', rounds: [
-          { question: 'Prvo provera vida. Koje je boje ova naša pozorišna grobnica?',
-            pigeon: 'To je boja koju sneg pozajmi svake zime, a vrati je prljavu.', hint: 'pogledaj zid pozorišta, ne zavesu. Boja je kao mleko, sneg i prazan papir.', options: [
-            { text: 'Bela.', reply: 'Bela. Odozdo, iz propadališta, sve izgleda sivo. Lepo je čuti.', right: true },
-            { text: 'Crvena, kao zavesa.', reply: 'To ti je zavesa pala na oči. Dešava se statistima.' },
-            { text: 'Ona boja iz trećeg čina.', reply: 'Još nije. Zato i žurimo.' } ] }
-        ] },
-        { type: 'code',
-          question: 'Kočnica bine ima šifru. Pročitaj natpis iznad ulaza: srpsko, narodno, pozorište. Koliko je to slova, ćirilicom?',
-          answer: '22',
-          hint: 'saberi slova u tri reči: šest, sedam i devet slova. Razmake ne broj, u njima su nam nestali dvojica.',
-          pigeon: 'Broj one koji ćute dok ih ne pogledaš, a onda ti progovore u glavi.',
-          web: { question: 'Koje godine je osnovano Srpsko narodno pozorište? Zgrada je mlađa, ne daj da te prevari.', answer: '1861', hint: 'ukucaj „Srpsko narodno pozorište osnovano“. Godina 1981. je zgrada, a pozorište je starije od nje 120 godina.' },
-          wrong: ['Ne. Bina je upravo ubrzala. Hvala.', 'Pogrešno. Izgubili smo još jednog iz hora.', 'Nije. Brojiš kao da imaš dublera.'] },
+        { type: 'code', letters: true,
+          question: 'Kočnica bine otvara se samo na jedno ime. Ispred zgrade stoje ljudi od bronze i nikad ne uđu, a imaju najbolja mesta. Jedan je ceo život govorio tuđe reči. Meni treba onaj koji ih je pisao. Od jedne tikve koja se napravila važna napravio je komediju.',
+          answer: 'STERIJA', letter: 6, accept: ['Popović'],
+          almost: { dobrinovic: 'To je onaj što je govorio tuđe reči. Meni treba onaj koji ih je pisao.' },
+          pigeon: 'Traži čoveka koji je povrću dao glavnu ulogu.',
+          hint: 'Komedija je Pokondirena tikva. Pisac stoji ispred pozorišta.',
+          wrong: ['Ne. Bina je upravo ubrzala. Hvala.', 'Pogrešno. Izgubili smo još jednog iz hora.', 'Nije. Pogađaš kao da imaš dublera.'] },
         { type: 'guest', color: '#ff9dbb',
           ghost: { name: 'Leposava Uzdah', role: 'Primadona, uvređena od premijere', portrait: 'diva' },
           lines: [
             'Stani! Dok ovaj ne prizna, bina se neće zaustaviti. Ja sam je zaklela.',
             'Premijera. Reflektor, tišina, ja. On zavrti binu, i krempita sa bifea sleti pravo na moje lokne. PRAVO. NA. LOKNE.'
           ] },
-        { type: 'choose', rounds: [
+        { type: 'choose', rounds: [             // ovde nijedan odgovor nije pogrešan
           { question: 'Ignjat tvrdi da je krempita ušla sama, kroz procep. Šta ti kažeš?', options: [
-            { text: 'To se lako opere.', reply: 'Opere! Krem je i dan-danas unutra. Čujem ga noću.' },
-            { text: 'Bar je bila sveža.', reply: 'Bila je jučerašnja. To me je i dotuklo.' },
+            { text: 'To se lako opere.', reply: 'Opere! Krem je i dan-danas unutra. Čujem ga noću. Ali dobro, bar vidiš problem.', right: true },
+            { text: 'Bar je bila sveža.', reply: 'Bila je jučerašnja. To me je i dotuklo. Hvala što pitaš, niko nije.', right: true },
             { text: 'U ime svih poslastičara, izvinite.', reply: 'Toliko sezona čekam tu rečenicu. Šampita se još nije oglasila.', right: true } ] }
         ] },
         { type: 'applause', claps: 14, text: 'Bina staje samo na aplauz. Moj, naravno.', early: 'Ovo je kišica. Ja sam navikla na pljusak.', late: 'Dosta, dosta… Ne, stvarno, još malo.' }
@@ -220,15 +220,16 @@ const CONFIG = {
       ],
       steps: [
         { type: 'level', text: 'Digni telefon ka vrhu tornja i drži ga pravo. Pravo, rekoh.', good: 'Tako… Ne diši simetrično, samo stoj.', crooked: 'Krivo! Osetio sam to u kičmi, a nemam kičmu.' },
-        { type: 'code',
-          question: 'Zamka je mirna. Sad obiđi toranj pogledom, sa svih strana. Koliko satova ima?',
-          answer: '4',
-          hint: 'sa jednog mesta vidiš najviše dva. Toranj ima četiri strane sveta i nijednu ne zapostavlja.',
-          pigeon: 'Braća žive na istoj kuli i svako gleda na svoju stranu. Nikad se nisu videli, a svi pričaju o istom.',
-          web: { question: 'Na petrovaradinskom satu velika kazaljka je između trojke i četvorke, a mala tačno na šestici. Koliko je sati? Upiši sate, pa minute, bez dvotačke.', answer: '330', hint: 'ukucaj „petrovaradinski sat kazaljke“. Tamo je sve obrnuto: velika pokazuje sate, a mala minute.' },
-          wrong: ['Ne. Nesimetričan odgovor, boli me lupa.', 'Pogrešno. Obiđi ugao, on ne ujeda. Uglavnom.', 'Nije. Osećam kako ti se ivice krune.'] }
+        { type: 'code', letters: true,
+          question: 'Zamka je mirna. Svi gledaju u krov, a niko iznad vrata. Tamo su dve reči na jeziku koji više niko ne govori, pa se niko i ne svađa. Prva stoji i na vrhu tornja, sva u zlatu. Druga ne može da se vidi ni odozgo, a zbog nje ljudi ulaze ovde u belom. Upiši drugu.',
+          answer: 'AMORE', letter: 0, accept: ['amor', 'ljubav'],
+          almost: { crux: 'To je prva reč, ona sa vrha. Ja tražim drugu.', krst: 'To je prva reč, ona sa vrha. Ja tražim drugu.' },
+          pigeon: 'Pročitaj ono ispod čega svi prođu sagnute glave.',
+          hint: 'Grb iznad glavnih vrata. Prva reč znači krst.',
+          web: { letters: true, question: 'Svi ovu crkvu zovu Katedrala, a ona to nije. U kom gradu je prava?', answer: 'SUBOTICA', hint: 'ukucaj „novosadska katedrala koja to nije“. Traži se grad na severu, blizu Palića.' },
+          wrong: ['Ne. Nesimetričan odgovor, boli me lupa.', 'Pogrešno. Digni pogled, ne ujeda. Uglavnom.', 'Nije. Osećam kako ti se ivice krune.'] }
       ],
-      outro: 'Četiri. Svaka strana sveta kasni jednako. Deset sekundi sam našao pod crepom, ravno složenih. Ostatak? Pitaj sajdžiju Teodora, u Dunavskoj. Ko nosi toliko satova, taj nešto skuplja.'
+      outro: 'Amore. Kratka reč, a drži ceo zid. Deset sekundi sam našao pod crepom, ravno složenih. Ostatak? Pitaj sajdžiju Teodora, u Dunavskoj. Ko nosi toliko satova, taj nešto skuplja.'
     },
 
     /* ---------------- STANICA 3 ---------------- */
@@ -237,7 +238,7 @@ const CONFIG = {
       lat: 45.25628, lng: 19.84990, radius: 45,   // kod ulaza u Dunavski park; radius = metri za "stigli ste"
       color: '#86c5ff',
       targetIndex: 2,
-      walk: 'Idi Zmaj Jovinom do kraja, pa skreni desno u Dunavsku. Pored crvenkastog dvora samo prođi, tamo još nije tvoj red.',
+      walk: 'Idi Zmaj Jovinom do kraja, pa skreni desno u Dunavsku. Pored crvenkastog dvora samo prođi, tamo još nije tvoj red. A u Dunavskoj čitaj firme, ne izloge.',
       landmark: 'ulaza u Dunavski park',
       stand: 'Stani na trotoar kod ulaza u park, sa strane, van kolovoza. Okreni se niz Dunavsku ulicu.',
       distance: 4,                    // na koliko metara duh čeka igrača
@@ -249,25 +250,27 @@ const CONFIG = {
       intro: [
         'A, ti si. Stiglo se. Čuo sam kako žuriš, pa ću se praviti da nisam.',
         'U mojoj ulici vreme curi na tenane. Ko god protrči brže od penzionera, ja mu lično zaustavim kazaljke.',
-        'Groblje radi dvadeset četiri sata, neće ti pobeći. A espreso hoće da se ohladi. Da vidimo koliko si miran.'
+        'Groblje radi dvadeset četiri sata, neće ti pobeći. A espreso hoće da se ohladi. Da vidimo šta ova ulica pamti.'
       ],
       steps: [
-        { type: 'choose', points: 3, rounds: [
-          { question: 'Autobus ti upravo odlazi sa stanice. Šta radiš?', options: [
-            { text: 'Trčim za njim!', reply: 'Uh. Poen manje. Autobus te je video i dodao gas.' },
-            { text: 'Mahnem mu. Biće drugi.', reply: 'Lepo. I on je tebi mahnuo, brisačem.', right: true },
-            { text: 'Zovem taksi, hitno!', reply: 'Hitno. Koja ružna reč. Poen manje.' } ] },
-          { question: 'Konobar te ne gleda već četrdeset minuta. Ti?', options: [
-            { text: 'Ustajem i vičem.', reply: 'Vikao je jedan pre pedeset godina. Još čeka. Poen manje.' },
-            { text: 'Ostavljam lošu ocenu.', reply: 'Živci na pet zvezdica. Poen manje.' },
-            { text: 'Taman da mi prođe žeđ.', reply: 'E, to je mir. Još malo pa se ne razlikujemo.', right: true } ] },
-          { question: 'I poslednje, bez žurbe. Šta te čeka na samom kraju ove ulice?',
-            pigeon: 'Traži ono što stalno odlazi, a nikad nije otišlo.', hint: 'park je usput. Na kraju ulice je nešto mokro i dugačko.', options: [
-            { text: 'Park.', reply: 'Park je usput. Ko stane na pola, misli da je stigao.' },
-            { text: 'Reka.', reply: 'Reka. Ni ona nikud ne žuri, a svuda stigne.', right: true } ] }
-        ] }
+        { type: 'code', letters: true,
+          question: 'Moja ulica nije uvek nosila ime reke. Na planu iz 1745. zove se po onome po čemu se hodalo. Levo bara, desno bara, a ljudi suvih cipela. Danas ga niko ne vidi, a svi idu njegovim putem. Po čemu se hodalo?',
+          answer: 'MOST', letter: 0,
+          almost: { nasip: 'Bilo je i nasipa, ali na planu piše nešto drugo. Šta se gradi preko vode?' },
+          pigeon: 'Drži se za dve obale, a ne pripada nijednoj.',
+          hint: 'Bila je bara sa obe strane. Šta ti treba da pređeš suv?',
+          wrong: ['Nije. Ali lepo si promašio, bez žurbe.', 'Ne. Po tome bi se udavio, polako.', 'Pogrešno. Razmisli još, espreso je i tako hladan.'] },
+        { type: 'swap', line: 'Čekaj. Neka sad telefon uzme onaj ko najmanje priča.', button: 'Evo, predajemo',
+          done: 'Tako. Ko malo priča, više vidi. Zamenite i uloge, pa polako dalje.' },
+        { type: 'code',
+          question: 'U ovoj ulici radi majstor kome je jedino važno da sve bude oštro. Godina uz njegovo ime ista je kao godina kad je odlučeno da bara iza mene postane park. Koja je?',
+          answer: '1895',
+          pigeon: 'Čitaj firmu onoga ko zarađuje na tuđoj tuposti.',
+          hint: 'potraži oštrača noževa i makaza u Dunavskoj 23. Godina stoji uz ime radnje.',
+          web: { question: 'Koje godine je odlučeno da močvara postane Dunavski park?', answer: '1895', hint: 'ukucaj „istorija Dunavskog parka močvara“. Traži se odluka, kraj devetnaestog veka.' },
+          wrong: ['Ne. Ta godina ne bi prerezala ni puter.', 'Nije. Promašio si za jedan ceo ručak.', 'Pogrešno. Vrati se malo ka centru, ali šetajući.'] }
       ],
-      outro: 'Puls ti je kao u ormana. Evo, deset sekundi mi je ispalo iz prsluka. Ostalo je uzeo Toša, sigurno. Ko govori u stihu, taj nešto krije. Nađi ga pred Vladičanskim dvorom.'
+      outro: 'Pamtiš kao orman. Evo, deset sekundi mi je ispalo iz prsluka. Ostalo je uzeo Toša, sigurno. Ko govori u stihu, taj nešto krije. Nađi ga pred Vladičanskim dvorom.'
     },
 
     /* ---------------- STANICA 4 ---------------- */
@@ -278,7 +281,7 @@ const CONFIG = {
       targetIndex: 3,
       walk: 'Vrati se Dunavskom ka centru, do kraja ulice.',
       landmark: 'bronzanog pesnika ispred crvenkastog dvora',
-      stand: 'Stani kod spomenika, licem ka dvoru i njegovom balkonu. Ostavi mesta onima koji prolaze.',
+      stand: 'Stani kod spomenika, licem ka dvoru. Ostavi mesta onima koji prolaze.',
       distance: 4,
       model: null, modelScale: 1, modelPosition: '0 0 0',
       scanHint: 'Stani kod spomenika, licem ka dvoru, i potraži trag.',
@@ -290,32 +293,33 @@ const CONFIG = {
         'Vetar iz procepa razneo mi je slova po ulici, pa mi se i stih čuje samo kroz šum. Uzmi diktafon i nađi mi frekvenciju.'
       ],
       steps: [
-        { type: 'evp',
+        { type: 'evp', letters: true,
           frequency: 98.4,                  // tačna pozicija na klizaču (88 do 108)
           // Ono što duh šapuće. Titl se čisti kako se igrač približava frekvenciji.
-          message: 'Nad vratima palate balkon čuči sam,\nnad njim veliki luk, da ne bude ga sram.\nLuk ima i braću, u istom su redu.\nKo ih ne prebroji, štampam ga u sredu.',
-          question: 'Pogledaj deo dvora iznad ulaza, samo sprat. Upiši koliko je velikih lukova, pa koliko balkona.',
-          answer: '31',
-          hint: 'dve cifre, prvo lukovi, pa balkoni. Broji velike lukove između dva stuba, ne male prozore u njima.',
-          pigeon: 'Prvo broj obrve na spratu, ne oči ispod njih. Onda nađi sobu koja je izašla napolje, pa se na pola puta predomislila.',
-          web: { question: 'Pesnik od bronze stoji ispred dvora. Koje godine je rođen Jovan Jovanović Zmaj?', answer: '1833', hint: 'ukucaj „Jovan Jovanović Zmaj godina rođenja“.' },
-          wrong: ['Netačno, i još se ne rimuje.', 'Broj ti je krivo složen. Kao i sve što majstor nije pogledao.', 'Nije. Već ti biram slog za čitulju.'] }
+          message: 'Zidovi su mladi, al’ jedan je star,\nsa prethodne kuće prenet ko dar.\nŠtit je, a u boju nikad nije bio,\nzna čija je kuća, i to nije krio.',
+          question: 'Šta je na ovoj palati starije od palate?',
+          answer: 'GRB', letter: 1,
+          almost: { stit: 'Liči na štit, ali govori čija je kuća. Kako se to zove?' },
+          pigeon: 'Lična karta bez slike, okačena na zid.',
+          hint: 'Ima oblik štita i kaže kome kuća pripada.',
+          web: { question: 'Preko puta je kuća Kod belog lava. Koje godine je u njoj otvorena knjižara Emanuila Jankovića?', answer: '1790', hint: 'ukucaj „Emanuilo Janković knjižara Novi Sad“. Traži se kraj osamnaestog veka.' },
+          wrong: ['Netačno, i još se ne rimuje.', 'Reč ti je krivo složena. Kao i sve što majstor nije pogledao.', 'Nije. Već ti biram slog za čitulju.'] }
       ],
-      outro: 'Tri luka i balkon, slog mi je ceo! Evo deset sekundi, papir je opet beo. Ja minut nisam uzeo, ja kradem samo rime. Pitaj Pericu na trgu, on zna gde je vreme.'
+      outro: 'Grb! Stariji od zida na kom visi. Slog mi je ceo! Evo deset sekundi, papir je opet beo. Ja minut nisam uzeo, ja kradem samo rime. Pitaj Pericu na trgu, on zna gde je vreme.'
     },
 
     /* ---------------- STANICA 5 ---------------- */
     {
       name: 'Trg slobode',
-      lat: 45.25508, lng: 19.84493, radius: 40,   // sredina trga, ispred Gradske kuće
+      lat: 45.25543, lng: 19.84515, radius: 40,   // ugao trga i Njegoševe, po mapi; proveri na terenu
       color: '#ffb074',
       targetIndex: 4,
-      walk: 'Vrati se Zmaj Jovinom, sve do trga.',
-      landmark: 'velikog spomenika na sredini trga',
-      stand: 'Stani pored spomenika, licem ka Gradskoj kući i njenim lukovima.',
+      walk: 'Vrati se Zmaj Jovinom do trga, pa ivicom do ugla sa Njegoševom ulicom.',
+      landmark: 'ugla trga i Njegoševe ulice',
+      stand: 'Stani uz ugao, van prolaza i štandova. Gledaj zgrade, ne izloge.',
       distance: 4,
       model: null, modelScale: 1, modelPosition: '0 0 0',
-      scanHint: 'Stani na sredinu trga, licem ka Gradskoj kući, i potraži trag.',
+      scanHint: 'Stani kod ugla Njegoševe ulice i potraži trag.',
       ghost: { name: 'Kapetan Perica', role: 'Arhivar, zapovednik golubije pošte', portrait: 'postman' },
       prologueLine: 'Ime, prezime, svrha disanja? Nema veze, i tako nemam pečat.',
       intro: [
@@ -338,15 +342,16 @@ const CONFIG = {
           card: { title: 'Lična karta', lines: ['Izdata: Novi Sad, 1895.', 'Važi: do prethodnog utorka'], stamp: ['VIĐENI', 'ŽIVI'] },
           done: ['Tu gospođu nemam u spisku. Nije prijavljena, a gleda pravo u objektiv.', 'Sačuvajte sliku. Ako je sretnete, pitajte je gde stanuje.'],
           skipped: 'Bez slike? Dobro. U rubriku „izgled“ upisujem „navodno postoji“.' },
-        { type: 'code',
-          question: 'Pogledaj Gradsku kuću. Na tornju nema sata, da se ne vidi koliko kasne. Koliko lukova ima trem na ulazu?',
-          answer: '5',
-          hint: 'broji samo otvorene lukove na sredini prizemlja, kroz koje se ulazi. Prozore sa strane preskoči.',
-          pigeon: 'Broj vrata koja su odustala od zatvaranja. To je jedino u opštini što je uvek otvoreno.',
-          web: { question: 'Perica ti šalje opomenu poštom. Koji poštanski broj ima Novi Sad?', answer: '21000', hint: 'ukucaj „poštanski broj Novi Sad“. Traži se glavni, pet cifara.' },
-          wrong: ['Odbijeno. Žalba se podnosi golubu.', 'Pogrešan broj. Popuni sve iz početka, u tri primerka.', 'Ne. A redova iza tebe ima do Futoga.'] }
+        { type: 'code', letters: true,
+          question: 'Gradska uprava je nekad sedela na jednom uglu ovog trga. Odselili su se, a jednom službeniku niko nije javio. I danas stoji na sprat visine, u odelu koje se ne pegla, nego podmazuje. Po njemu se zove cela kuća. Nađi ga i napiši šta drži u ruci.',
+          answer: 'HELEBARDA', letter: 7, accept: ['halebarda', 'koplje'],
+          almost: { sekira: 'Pola si video. Druga polovina je koplje, a zajedno imaju jedno ime.' },
+          pigeon: 'Jedini na trgu kome smeta kiša, a nema kišobran.',
+          hint: 'Ugao Njegoševe, niša ispod male kupole. Oružje je pola koplje, pola sekira.',
+          web: { letters: true, question: 'Kako su Novosađani zvali zvono na tornju Gradske kuće?', answer: 'MATILDA', hint: 'ukucaj „Gradska kuća Novi Sad zvono“. Traži se žensko ime.' },
+          wrong: ['Odbijeno. Žalba se podnosi golubu.', 'Pogrešno. Popuni sve iz početka, u tri primerka.', 'Ne. A redova iza tebe ima do Futoga.'] }
       ],
-      outro: 'Pet. Tras! To je bio pečat. Evo deset sekundi iz fioke „Razno“. Moji golubovi minut nisu dirali, imaju alibi. Ali jedan kaže: sve što u ovom gradu nestane, propadne naniže. Vrati se gde je počelo i slušaj pod.'
+      outro: 'Helebarda, upisano. Tras! To je bio pečat. Evo deset sekundi iz fioke „Razno“. Moji golubovi minut nisu dirali, imaju alibi. Ali jedan kaže: sve što u ovom gradu nestane, propadne naniže. Vrati se gde je počelo i slušaj pod.'
     },
 
     /* ---------------- STANICA 6 ---------------- */
@@ -370,13 +375,19 @@ const CONFIG = {
         'Tražiš minut po celom gradu, a krenulo se baš odavde. Znam gde je. Ali poslednjih deset sekundi ne dam onome ko žuri. Dobija ih samo ko ume da stoji i ćuti sa mnom.'
       ],
       steps: [
+        { type: 'code', tiles: true,               // slaže se od slova sa stanica
+          question: 'Pet slova si doneo, sinko, a nijedno nisi pitao šta će tu. Složi ih. To je ono što ste napravili od jednog jedinog minuta.',
+          answer: 'DRAMA',
+          pigeon: 'Počelo je u pozorištu, pa nije ni čudo.',
+          hint: 'Prvo slovo je D, sa gvozdenog čoveka.',
+          wrong: ['Škriiip. To ni daska ne bi potpisala.', 'Nije, sinko. Premeštaj, ne žuri.', 'Ne. Slova su dobra, red je pijan.'] },
         { type: 'still', seconds: 10, text: 'Stani mirno i ćuti. Slušam ti korake.',
           pigeon: 'Ovde stiže samo onaj ko prestane da ide.', hint: 'nasloni se, drži telefon obema rukama i ne mrdaj deset sekundi. Sme da se diše.',
           creak: ['Škriiip! Čula sam. Ispočetka.', 'To je bilo koleno. Ispočetka.', 'Mrdaš kao stolica sa tri noge. Ispočetka.'],
           done: 'Eto. Toliko tišine ovde nije bilo otkad su doneli prvo bure.' },
         { type: 'talk', lines: [
           'Ja sam ga uzela, sinko. Sve vreme je bio tu, ispod poda na kom se krenulo. Zaškripala sam ti na početku, ali ko još sluša pod. Svi samo popiju i odu, pa sam ga sakrila pod dasku, da gosti ostanu malo duže.',
-          'A ti danas stojiš, gledaš i brojiš. To je sve što sam htela. Evo ti poslednjih deset. Vrati ga gradu, ali polako.'
+          'A ti danas stojiš, gledaš i čitaš grad. To je sve što sam htela. Evo ti poslednjih deset. Vrati ga gradu, ali polako.'
         ] },
         // >>> ANEGDOTA IZ PUBA: upiši pravu priču između navodnika, po jedna rečenica ili dve u svakom redu:
         //     lines: ['Prvi deo priče.', 'Drugi deo.', 'Poenta.']

@@ -110,7 +110,9 @@ button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-colo
 .scan-chip { background: var(--void); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 15px; line-height: 1.3; }
 #screen-scan > .absolute { z-index: 5; }
 #ghost-sheet { background: var(--panel); border-top: 2px solid var(--accent); max-height: 66dvh; overflow-y: auto; }
-#ghost-sheet:has(.evp) { max-height: 86dvh; }
+.ghost-line.long { font-size: 17.5px; line-height: 1.32; margin-top: 8px; }
+#ghost-sheet:has(.keypad.letters) .ghost-reply:empty { min-height: 0; margin: 0; } #ghost-sheet:has(.keypad.letters) .code-input { height: 52px; }
+#ghost-sheet:has(.evp), #ghost-sheet:has(.keypad.letters) { max-height: 86dvh; }
 #ghost-portrait svg, #ghost-portrait img { width: 64px; height: 64px; display: block; }
 #ghost-portrait img, .flying-ghost img { border-radius: 50%; border: 2px solid; object-fit: cover; background: radial-gradient(circle at 50% 40%, #1d4256, var(--void) 75%); }
 .flying-ghost img { width: 100%; height: 100%; }
@@ -123,6 +125,15 @@ button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-colo
 
 .keypad { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 8px; }
 .keypad button { min-height: 48px; border-radius: 8px; background: #16292d; border: 1px solid var(--line); color: var(--bone); font-size: 20px; font-weight: 600; }
+.code-input.word { font-size: 25px; letter-spacing: .08em; text-indent: .08em; } .code-input.word::placeholder { font-size: 18px; letter-spacing: 0; font-weight: 400; color: #8fa9a8; }
+.keypad.letters { display: grid; grid-template-columns: 1fr; gap: 5px; } .keypad.letters div { display: flex; justify-content: center; gap: 4px; } .keypad.letters button { flex: 1; max-width: 42px; min-width: 0; min-height: 44px; padding: 0; font-size: 18px; }
+.keypad.tiles { display: flex; gap: 6px; } .keypad.tiles button { flex: 1; min-width: 0; } .keypad.tiles [data-tile] { background: #2a1d06; border-color: #ffd166; color: #ffe9ae; text-shadow: 0 0 10px #ffb03c; font-size: 26px; min-height: 60px; } .keypad.tiles [data-tile]:disabled { opacity: .25; }
+/* Slovo koje ostane da svetli, i osvojena slova ispod napretka */
+.glow { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; min-height: 92px; font-size: 26px; letter-spacing: .08em; color: #4d6a6d; } .glow b { font-size: 60px; line-height: 1; padding: 0 6px; }
+.glow b, #letters b { color: #ffe9ae; text-shadow: 0 0 8px #ffb03c, 0 0 24px #ff9a2e; animation: flicker 2.8s ease-in-out infinite; }
+#letters { display: flex; justify-content: space-between; gap: 6px; margin: 6px 58px 0 0; } #letters.hidden { display: none; } #letters b { flex: 1; min-height: 22px; text-align: center; font-size: 18px; line-height: 22px; }
+@keyframes flicker { 0%, 100% { opacity: 1; } 46% { opacity: .82; } 50% { opacity: 1; } 54% { opacity: .7; } 60% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .glow b, #letters b { animation: none; } }
 .keypad button:active { background: var(--accent); color: #04211c; }
 
 /* Diktafon */
